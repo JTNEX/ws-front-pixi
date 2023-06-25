@@ -10,7 +10,7 @@ interface Props {
     level: string[];
     stock: string[];
     clock: string[];
-    f: any;
+
 }
 export const Player = (props: Props) => {
     const { stage } = props;
@@ -20,6 +20,7 @@ export const Player = (props: Props) => {
     const { level } = props;
     const { stock } = props;
     const { clock } = props;
+
     return (
 
         <>

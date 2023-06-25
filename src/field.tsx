@@ -7,7 +7,8 @@ import { Detail } from './detail';
 import { Card } from './card';
 import { Log } from './log';
 import { type } from 'os';
-interface Props {
+import { useEffect, useState } from 'react';
+interface arops {
     stage: string[];
     waitingRoom: string[];
     deck: string[];
@@ -52,7 +53,7 @@ interface Methodsender {
 
 export const Field = () => {
     const sessionId = "test";
-    const test: Props = {
+    const test = {
         stage: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
         waitingRoom: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
         deck: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
@@ -62,7 +63,7 @@ export const Field = () => {
         clock: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
 
     }
-    const test2: Props = {
+    const test2 = {
         stage: ["/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png"],
         waitingRoom: ["/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png"],
         deck: ["/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png"],
@@ -96,6 +97,7 @@ export const Field = () => {
 
     const [stage, setLogo] = React.useState(test);
 
+
     return (
         <div>
             <Stage width={1600} height={900} >
@@ -106,7 +108,7 @@ export const Field = () => {
                 />
 
                 <Container x={400} y={330}>
-                    <Player stage={test.stage} waitingRoom={test.waitingRoom} deck={test.deck} hands={test.hands} level={test.level} stock={test.stock} clock={test.clock} f={setLogo} />
+                    <Player stage={stage.stage} waitingRoom={stage.waitingRoom} deck={stage.deck} hands={stage.hands} level={stage.level} stock={stage.stock} clock={stage.clock} />
                 </Container>
                 <Container x={0} y={0}>
                     <Detail card={card} />
@@ -116,7 +118,7 @@ export const Field = () => {
                     <Log logs={logs} />
                 </Container>
             </Stage>
-            <button onClick={() => setLogo(test2)}>Bunny</button>
+            <button onClick={() => setLogo(test2)} >Bunny</button>
         </div>
     );
 };
