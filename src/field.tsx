@@ -95,7 +95,7 @@ export const Field = () => {
     )
     const logs: string[] = ["testです", "もう一個テストです", "さらにもう一つ"];
 
-    const [stage, setLogo] = React.useState(test);
+    const [field, setLogo] = React.useState(test);
 
 
     return (
@@ -108,7 +108,7 @@ export const Field = () => {
                 />
 
                 <Container x={400} y={330}>
-                    <Player stage={stage.stage} waitingRoom={stage.waitingRoom} deck={stage.deck} hands={stage.hands} level={stage.level} stock={stage.stock} clock={stage.clock} />
+                    <Player stage={field.stage} waitingRoom={field.waitingRoom} deck={field.deck} hands={field.hands} level={field.level} stock={field.stock} clock={field.clock} />
                 </Container>
                 <Container x={0} y={0}>
                     <Detail card={card} />
