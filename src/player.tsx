@@ -30,52 +30,52 @@ export const Player = (props: Props) => {
             <Sprite
                 image={stage[0]}
                 scale={{ x: 0.25, y: 0.25 }}
-                x={188}
-                y={140}
+                x={250}
+                y={180}
                 anchor={{ x: 0.5, y: 0.5 }}
             />
             <Sprite
                 image={stage[1]}
                 scale={{ x: 0.25, y: 0.25 }}
-                x={380}
-                y={140}
+                x={375}
+                y={180}
                 anchor={{ x: 0.5, y: 0.5 }}
             />
             <Sprite
                 image={stage[2]}
                 scale={{ x: 0.25, y: 0.25 }}
-                x={572}
-                y={140}
+                x={500}
+                y={180}
                 anchor={{ x: 0.5, y: 0.5 }}
             />
             <Sprite
                 image={stage[3]}
                 scale={{ x: 0.25, y: 0.25 }}
-                x={277}
-                y={290}
+                x={312}
+                y={320}
                 anchor={{ x: 0.5, y: 0.5 }}
             />
             <Sprite
                 image={stage[4]}
                 scale={{ x: 0.25, y: 0.25 }}
-                x={480}
-                y={290}
+                x={440}
+                y={320}
                 anchor={{ x: 0.5, y: 0.5 }}
             />
             {/* 控室 */}
             <Sprite
                 image={waitingRoom.at(-1)}
                 scale={{ x: 0.25, y: 0.25 }}
-                x={730}
-                y={290}
+                x={631}
+                y={320}
                 anchor={{ x: 0.5, y: 0.5 }}
             />
             {/* 山札 */}
             <Sprite
                 image={deck.at(-1)}
                 scale={{ x: 0.25, y: 0.25 }}
-                x={730}
-                y={140}
+                x={631}
+                y={180}
                 anchor={{ x: 0.5, y: 0.5 }}
             />
             {/* 手札 */}
@@ -94,8 +94,8 @@ export const Player = (props: Props) => {
             <Sprite
                 image={stage[0]}
                 scale={{ x: 0.25, y: 0.25 }}
-                x={31}
-                y={140}
+                x={80}
+                y={185}
                 rotation={Math.PI / 2}
                 anchor={{ x: 0.5, y: 0.5 }}
             />
@@ -103,8 +103,8 @@ export const Player = (props: Props) => {
             <Sprite
                 image={stage[0]}
                 scale={{ x: 0.25, y: 0.25 }}
-                x={109}
-                y={274}
+                x={125}
+                y={295}
                 rotation={Math.PI / 2}
                 anchor={{ x: 0.5, y: 0.5 }}
             />
@@ -116,8 +116,8 @@ export const Player = (props: Props) => {
                         <Sprite
                             image={stock}
                             scale={{ x: 0.25, y: 0.25 }}
-                            x={31}
-                            y={390 + 10 * index}
+                            x={-30}
+                            y={310 + 10 * index}
                             rotation={Math.PI / 2}
                             anchor={{ x: 0.5, y: 0.5 }}
                         />)
@@ -129,8 +129,8 @@ export const Player = (props: Props) => {
                     return (<Sprite
                         image={level}
                         scale={{ x: 0.25, y: 0.25 }}
-                        x={900}
-                        y={520 - 30 * index}
+                        x={842}
+                        y={455 - 30 * index}
                         rotation={Math.PI + (Math.PI / 2)}
                         anchor={{ x: 0.5, y: 0.5 }}
                     />)
@@ -142,8 +142,8 @@ export const Player = (props: Props) => {
                     return (<Sprite
                         image={clock}
                         scale={{ x: 0.25, y: 0.25 }}
-                        x={1000 + 20 * index}
-                        y={500}
+                        x={970 + 20 * index}
+                        y={415}
                         anchor={{ x: 0.5, y: 0.5 }}
                     />)
                 })

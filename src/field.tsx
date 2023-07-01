@@ -38,6 +38,15 @@ interface Player {
     climax: Card;
     temporary: Card[];
 }
+interface sendMMMM {
+    type: string;
+    content: {
+        prev: string;
+        next: string;
+        prev_num: number;
+        next_num: number;
+    }
+}
 
 
 interface Methodsender {
@@ -50,12 +59,25 @@ interface Methodsender {
         args: string;
     }
 }
+interface Method {
+    type: string;
+    content: Move;
 
-export const Field = () => {
+}
+interface Move {
+    prev: string;
+    next: string;
+    prev_num: number;
+    next_num: number;
+}
+
+export const Field = (props: any) => {
+
+    const { type } = props;
     const sessionId = "test";
     const test = {
-        stage: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
-        waitingRoom: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
+        stage: ["/images/gf_w33_p01.png", "/images/gf_w33_t03.png", "/images/gf_w33_t04.png", "/images/gf_w33_t05.png", "/images/gf_w33_t06.png"],
+        waitingRoom: ["/images/gf_w33_t07.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
         deck: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
         hands: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
         level: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
@@ -71,6 +93,16 @@ export const Field = () => {
         level: ["/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png"],
         stock: ["/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png"],
         clock: ["/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png"],
+
+    }
+    const opponentTest = {
+        stage: ["/images/gf_w33_p01.png", "/images/gf_w33_t03.png", "/images/gf_w33_t04.png", "/images/gf_w33_t05.png", "/images/gf_w33_t06.png"],
+        waitingRoom: ["/images/gf_w33_t07.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
+        deck: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
+        hands: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
+        level: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
+        stock: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
+        clock: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
 
     }
     const card = new Card(
@@ -96,13 +128,87 @@ export const Field = () => {
     const logs: string[] = ["testです", "もう一個テストです", "さらにもう一つ"];
 
     const [field, setLogo] = React.useState(test);
+    const [opponentField, setOpponentField] = React.useState(opponentTest);
+    useEffect(() => {
+        switch (type) {
+            case "move":
+                const move = props.content;
+                const prev = move.prev;
+                const next = move.next;
+                const prev_num = move.prev_num;
+                const next_num = move.next_num;
+                let tmp: string[] = [];
 
+                switch (prev) {//二次元配列で素直に持つべきなのかもしれない
+                    case "stage":
+                        tmp = field.stage.splice(prev_num, 1);//二次元配列にしたらいいんじゃないかな!
+                        break;
+                    case "waitingRoom":
+                        tmp = field.waitingRoom.splice(prev_num, 1);
+                        break;
+                    case "deck":
+                        tmp = field.deck.splice(prev_num, 1);
+                        break;
+                    case "hands":
+                        tmp = field.hands.splice(prev_num, 1);
+                        break;
+                    case "level":
+                        tmp = field.level.splice(prev_num, 1);
+                        break;
+                    case "stock":
+                        tmp = field.stock.splice(prev_num, 1);
+                        break;
+                    case "clock":
+                        tmp = field.clock.splice(prev_num, 1);
+                        break;
+                    case "public":
+                        tmp = field.deck.splice(prev_num, 1);
+                        break;
 
+                }
+                switch (next) {
+                    case "stage":
+                        console.log(`test:${tmp}`);
+                        if (field.stage[next_num] !== "") {
+                            field.waitingRoom.push(field.stage[next_num]);
+                            field.stage.splice(next_num, 1, "");
+                        }//すでに場にカードがある時場のカードを控え室に送る
+                        field.stage.splice(next_num, 1, ...tmp);
+                        //ここはむげんのコーナーケースを生むのでここにロジックを描くのはおかしい
+                        break;
+                    case "waitingRoom":
+                        field.waitingRoom.splice(next_num, 0, ...tmp);
+                        break;
+                    case "deck":
+                        field.deck.splice(next_num, 0, ...tmp);
+                        break;
+                    case "hands":
+                        field.hands.splice(next_num, 0, ...tmp);
+                        break;
+                    case "level":
+                        field.level.splice(next_num, 0, ...tmp);
+                        break;
+                    case "stock":
+                        field.stock.splice(next_num, 0, ...tmp);
+                        break;
+                    case "clock":
+                        field.clock.splice(next_num, 0, ...tmp);
+                        break;
+                    case "public":
+                        field.deck.splice(next_num, 0, ...tmp);
+                        break;
+
+                }
+
+                break;
+
+        }
+    })
     return (
         <div>
             <Stage width={1600} height={900} >
                 <Sprite
-                    scale={{ x: 1600 / 2000, y: 900 / 1236 }}
+                    scale={{ x: 1600 / 1517, y: 900 / 898 }}
                     image="/images/background.png"
                     anchor={{ x: 0, y: 0 }}
                 />
@@ -110,15 +216,18 @@ export const Field = () => {
                 <Container x={400} y={330}>
                     <Player stage={field.stage} waitingRoom={field.waitingRoom} deck={field.deck} hands={field.hands} level={field.level} stock={field.stock} clock={field.clock} />
                 </Container>
+                <Container x={1150} y={550} rotation={Math.PI}>
+                    <Player stage={opponentField.stage} waitingRoom={opponentField.waitingRoom} deck={opponentField.deck} hands={opponentField.hands} level={opponentField.level} stock={opponentField.stock} clock={opponentField.clock} />
+                </Container>
                 <Container x={0} y={0}>
                     <Detail card={card} />
                 </Container>
                 {/*スクロール*/}
-                <Container x={1400} y={400}>
+                <Container x={1440} y={400}>
                     <Log logs={logs} />
                 </Container>
             </Stage>
             <button onClick={() => setLogo(test2)} >Bunny</button>
-        </div>
+        </div >
     );
 };

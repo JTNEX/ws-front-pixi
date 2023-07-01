@@ -13,17 +13,17 @@ export const Detail = (props: Props) => {
         <>
             <Sprite
                 image={card.imageURL}
-                scale={{ x: 0.6, y: 0.6 }}
-                x={142}
-                y={205}
+                scale={{ x: 0.5, y: 0.5 }}
+                x={168}
+                y={390}
 
                 anchor={{ x: 0.5, y: 0.5 }}
             />
             <Text
                 text={card.name}
                 anchor={0.5}
-                x={142}
-                y={400}
+                x={168}
+                y={550}
                 style={
                     new PIXI.TextStyle({
                         align: 'center',
@@ -37,8 +37,8 @@ export const Detail = (props: Props) => {
             <Text
                 text={card.level + "/" + card.cost + "/" + card.power + "/" + card.soul}
                 anchor={0.5}
-                x={142}
-                y={450}
+                x={168}
+                y={600}
                 style={
                     new PIXI.TextStyle({
                         align: 'center',
@@ -54,8 +54,8 @@ export const Detail = (props: Props) => {
             < Text
                 text={card.text}
                 anchor={0.5}
-                x={142}
-                y={510}
+                x={168}
+                y={650}
                 width={280}
 
                 style={
