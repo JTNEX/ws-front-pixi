@@ -39,6 +39,8 @@ function App() {
 
   const fieldNameArray: string[] = ["waitingRoom", "deck", "hands", "stage", "level", "stock", "clock", "public"]
   const fieldNameArray2: string[] = ["waitingRoom", "deck", "hands", "stage", "level", "stock", "clock", "public"]
+
+
   return (
     <div className="App">
       <div>最後に受信したメッセージ: {JSON.stringify(message)}</div>
@@ -57,7 +59,6 @@ function App() {
           >
             {atatat2}→{atatat}
           </button>
-
         })
 
       })}
