@@ -37,6 +37,7 @@ interface Player {
     level: Card[];
     climax: Card;
     temporary: Card[];
+
 }
 interface sendMMMM {
     type: string;
@@ -83,7 +84,7 @@ export const Field = (props: any) => {
         level: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
         stock: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
         clock: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
-
+        climax: "/images/gf_w33_p01.png",
     }
     const test2 = {
         stage: ["/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png"],
@@ -93,7 +94,7 @@ export const Field = (props: any) => {
         level: ["/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png"],
         stock: ["/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png"],
         clock: ["/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png"],
-
+        climax: "/images/20230623_cn01.png",
     }
     const opponentTest = {
         stage: ["/images/gf_w33_p01.png", "/images/gf_w33_t03.png", "/images/gf_w33_t04.png", "/images/gf_w33_t05.png", "/images/gf_w33_t06.png"],
@@ -103,7 +104,7 @@ export const Field = (props: any) => {
         level: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
         stock: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
         clock: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
-
+        climax: "/images/gf_w33_p01.png",
     }
     const card = new Card(
         "なんかカード",
@@ -203,7 +204,9 @@ export const Field = (props: any) => {
                 break;
 
         }
+
     })
+    const [detail, setDetail] = React.useState("/images/empty.png");
     return (
         <div>
             <Stage width={1600} height={900} >
@@ -214,13 +217,13 @@ export const Field = (props: any) => {
                 />
 
                 <Container x={400} y={330}>
-                    <Player stage={field.stage} waitingRoom={field.waitingRoom} deck={field.deck} hands={field.hands} level={field.level} stock={field.stock} clock={field.clock} />
+                    <Player player={1} climax={field.climax} stage={field.stage} waitingRoom={field.waitingRoom} deck={field.deck} hands={field.hands} level={field.level} stock={field.stock} clock={field.clock} f={setDetail} />
                 </Container>
                 <Container x={1150} y={550} rotation={Math.PI}>
-                    <Player stage={opponentField.stage} waitingRoom={opponentField.waitingRoom} deck={opponentField.deck} hands={opponentField.hands} level={opponentField.level} stock={opponentField.stock} clock={opponentField.clock} />
+                    <Player climax={opponentField.climax} stage={opponentField.stage} waitingRoom={opponentField.waitingRoom} deck={opponentField.deck} hands={opponentField.hands} level={opponentField.level} stock={opponentField.stock} clock={opponentField.clock} player={2} f={setDetail} />
                 </Container>
                 <Container x={0} y={0}>
-                    <Detail card={card} />
+                    <Detail card={card} detail={detail} />
                 </Container>
                 {/*スクロール*/}
                 <Container x={1440} y={400}>

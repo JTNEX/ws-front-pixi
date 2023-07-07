@@ -6,13 +6,17 @@ import { Card } from './card';
 import * as PIXI from 'pixi.js';
 interface Props {
     card: Card;
+    detail: string;
+
 }
 export const Detail = (props: Props) => {
     const { card } = props;
+    const { detail } = props;
+
     return (
         <>
             <Sprite
-                image={card.imageURL}
+                image={detail}
                 scale={{ x: 0.5, y: 0.5 }}
                 x={168}
                 y={390}

@@ -1,6 +1,6 @@
 
-import { Sprite, } from '@pixi/react';
-
+import { Sprite, Text, } from '@pixi/react';
+import * as PIXI from 'pixi.js';
 import React, { useEffect } from 'react';
 interface Props {
     stage: string[];
@@ -10,7 +10,9 @@ interface Props {
     level: string[];
     stock: string[];
     clock: string[];
-
+    climax: string;
+    f: any;
+    player: number;
 }
 export const Player = (props: Props) => {
     const { stage } = props;
@@ -20,6 +22,10 @@ export const Player = (props: Props) => {
     const { level } = props;
     const { stock } = props;
     const { clock } = props;
+    const { climax } = props;
+    const { f } = props;
+    const { player } = props
+
 
     return (
 
@@ -33,20 +39,36 @@ export const Player = (props: Props) => {
                 x={250}
                 y={180}
                 anchor={{ x: 0.5, y: 0.5 }}
+                interactive={true}
+                onmouseover={() => {
+                    f(stage[0]);
+                }}
             />
+
+
             <Sprite
                 image={stage[1]}
                 scale={{ x: 0.25, y: 0.25 }}
                 x={375}
                 y={180}
                 anchor={{ x: 0.5, y: 0.5 }}
+                interactive={true}
+                onmouseover={() => {
+                    f(stage[1]);
+                }}
             />
+
             <Sprite
                 image={stage[2]}
                 scale={{ x: 0.25, y: 0.25 }}
                 x={500}
                 y={180}
                 anchor={{ x: 0.5, y: 0.5 }}
+                interactive={true}
+                onmouseover={() => {
+                    f(stage[2]);
+                }}
+
             />
             <Sprite
                 image={stage[3]}
@@ -54,6 +76,11 @@ export const Player = (props: Props) => {
                 x={312}
                 y={320}
                 anchor={{ x: 0.5, y: 0.5 }}
+                interactive={true}
+                onmouseover={() => {
+                    f(stage[3]);
+                }}
+
             />
             <Sprite
                 image={stage[4]}
@@ -61,8 +88,13 @@ export const Player = (props: Props) => {
                 x={440}
                 y={320}
                 anchor={{ x: 0.5, y: 0.5 }}
+                interactive={true}
+                onmouseover={() => {
+                    f(stage[4]);
+                }}
+
             />
-            {/* 控室 */}
+            {/* 控室 クライマックスの判定を後で書きましょう*/}
             <Sprite
                 image={waitingRoom.at(-1)}
                 scale={{ x: 0.25, y: 0.25 }}
@@ -70,26 +102,104 @@ export const Player = (props: Props) => {
                 y={320}
                 anchor={{ x: 0.5, y: 0.5 }}
             />
+
+            <Text
+                text={waitingRoom.length.toString() + "(" + waitingRoom.length.toString() + ")"}
+                x={585}
+                y={320}
+                rotation={player === 1 ? 0 : Math.PI}
+                style={
+                    new PIXI.TextStyle({
+                        align: 'center',
+                        fontFamily: '"Source Sans Pro", Helvetica, sans-serif',
+                        fontSize: 50,
+                        fontWeight: '400',
+                        fill: ['#ffffff'], // gradient
+                        stroke: '#000000',
+                        strokeThickness: 5,
+
+
+                    })
+                }
+
+
+            />
+
             {/* 山札 */}
             <Sprite
-                image={deck.at(-1)}
+                image={deck.at(0) ? "/images/back.png" : "/images/empty.png"}
                 scale={{ x: 0.25, y: 0.25 }}
                 x={631}
                 y={180}
                 anchor={{ x: 0.5, y: 0.5 }}
+
+            />
+            <Text
+                text={deck.length.toString()}
+                x={615}
+                y={180}
+
+                pivot={{ x: 0.5, y: 0.5 }}
+                rotation={player === 1 ? 0 : Math.PI}
+                style={
+                    new PIXI.TextStyle({
+                        align: 'center',
+                        fontFamily: '"Source Sans Pro", Helvetica, sans-serif',
+                        fontSize: 50,
+                        fontWeight: '400',
+                        fill: ['#ffffff'], // gradient
+                        stroke: '#000000',
+                        strokeThickness: 5,
+                        letterSpacing: 20,
+
+
+                    })
+                }
+
+
             />
             {/* 手札 */}
             {
                 hands.map((hand, index) => {
                     return (<Sprite
-                        image={hand}
+                        image={player === 1 ? hand : "/images/back.png"}
                         scale={{ x: 0.25, y: 0.25 }}
                         x={200 + index * 100}
                         y={500}
                         anchor={{ x: 0.5, y: 0.5 }}
+                        interactive={true}
+                        onmouseover={() => {
+                            f(hand);
+                        }}
+
                     />)
                 })
             }
+            <Text
+                text={hands.length.toString()}
+                x={200}
+                y={500}
+
+                pivot={{ x: 0.5, y: 0.5 }}
+                rotation={player === 1 ? 0 : Math.PI}
+                style={
+                    new PIXI.TextStyle({
+                        align: 'center',
+                        fontFamily: '"Source Sans Pro", Helvetica, sans-serif',
+                        fontSize: 50,
+                        fontWeight: '400',
+                        fill: ['#ffffff'], // gradient
+                        stroke: '#000000',
+                        strokeThickness: 5,
+                        letterSpacing: 20,
+
+
+                    })
+                }
+
+
+            />
+
             {/* 思い出 */}
             <Sprite
                 image={stage[0]}
@@ -101,12 +211,15 @@ export const Player = (props: Props) => {
             />
             {/* クライマックス */}
             <Sprite
-                image={stage[0]}
+                image={climax}
                 scale={{ x: 0.25, y: 0.25 }}
                 x={125}
                 y={295}
                 rotation={Math.PI / 2}
                 anchor={{ x: 0.5, y: 0.5 }}
+                onmouseover={() => {
+                    f(climax);
+                }}
             />
 
             {/* ストック */}
@@ -114,7 +227,7 @@ export const Player = (props: Props) => {
                 stock.map((stock, index) => {
                     return (
                         <Sprite
-                            image={stock}
+                            image={"/images/back.png"}
                             scale={{ x: 0.25, y: 0.25 }}
                             x={-30}
                             y={310 + 10 * index}
@@ -123,6 +236,28 @@ export const Player = (props: Props) => {
                         />)
                 })
             }
+            <Text
+                text={stock.length.toString()}
+                x={-45}
+                y={290 + 10 * stock.length}
+                rotation={player === 1 ? 0 : Math.PI}
+                style={
+                    new PIXI.TextStyle({
+                        align: 'center',
+                        fontFamily: '"Source Sans Pro", Helvetica, sans-serif',
+                        fontSize: 50,
+                        fontWeight: '400',
+                        fill: ['#ffffff'], // gradient
+                        stroke: '#000000',
+                        strokeThickness: 5,
+                        letterSpacing: 20,
+
+
+                    })
+                }
+
+
+            />
             {/* レべル */}
             {
                 level.map((level, index) => {
@@ -133,9 +268,36 @@ export const Player = (props: Props) => {
                         y={455 - 30 * index}
                         rotation={Math.PI + (Math.PI / 2)}
                         anchor={{ x: 0.5, y: 0.5 }}
+                        interactive={true}
+                        onmouseover={() => {
+                            f(level);
+                        }}
+
                     />)
                 })
             }
+            <Text
+                text={level.length.toString()}
+                x={825}
+                y={455 - 30 * level.length}
+                rotation={player === 1 ? 0 : Math.PI}
+                style={
+                    new PIXI.TextStyle({
+                        align: 'center',
+                        fontFamily: '"Source Sans Pro", Helvetica, sans-serif',
+                        fontSize: 50,
+                        fontWeight: '400',
+                        fill: ['#ffffff'], // gradient
+                        stroke: '#000000',
+                        strokeThickness: 5,
+                        letterSpacing: 20,
+
+
+                    })
+                }
+
+
+            />
             {/* クロック */}
             {
                 clock.map((clock, index) => {
@@ -145,9 +307,34 @@ export const Player = (props: Props) => {
                         x={970 + 20 * index}
                         y={415}
                         anchor={{ x: 0.5, y: 0.5 }}
+                        onmouseover={() => {
+                            f(level);
+                        }}
                     />)
                 })
             }
+            <Text
+                text={clock.length.toString()}
+                x={945 + 20 * clock.length}
+                y={380}
+                rotation={player === 1 ? 0 : Math.PI}
+                style={
+                    new PIXI.TextStyle({
+                        align: 'center',
+                        fontFamily: '"Source Sans Pro", Helvetica, sans-serif',
+                        fontSize: 50,
+                        fontWeight: '400',
+                        fill: ['#ffffff'], // gradient
+                        stroke: '#000000',
+                        strokeThickness: 5,
+                        letterSpacing: 20,
+
+
+                    })
+                }
+
+
+            />
 
 
 
