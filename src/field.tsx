@@ -77,7 +77,7 @@ export const Field = (props: any) => {
     const { type } = props;
     const sessionId = "test";
     const test = {
-        stage: ["/images/gf_w33_p01.png", "/images/gf_w33_t03.png", "/images/gf_w33_t04.png", "/images/gf_w33_t05.png", "/images/gf_w33_t06.png"],
+        stage: ["https://nextnex.com/ws-simu/?url=https://ws-tcg.com/wordpress/wp-content/images/today_card/20230719_sb01.png", "/images/gf_w33_t03.png", "/images/gf_w33_t04.png", "/images/gf_w33_t05.png", "/images/gf_w33_t06.png"],
         waitingRoom: ["/images/gf_w33_t07.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
         deck: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
         hands: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
@@ -230,7 +230,7 @@ export const Field = (props: any) => {
                     <Log logs={logs} />
                 </Container>
             </Stage>
-            <button onClick={() => setLogo(test2)} >Bunny</button>
+
         </div >
     );
 };

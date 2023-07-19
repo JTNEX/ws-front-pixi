@@ -1,8 +1,8 @@
 import React from 'react';
-import logo from './logo.svg';
+
 import './App.css';
 import { Field } from './field';
-import { wait } from '@testing-library/user-event/dist/utils';
+
 interface sendMMMM {
   type: string;
   content: {
@@ -19,7 +19,7 @@ function App() {
   // #0.WebSocket関連の処理は副作用なので、useEffect内で実装
   React.useEffect(() => {
     // #1.WebSocketオブジェクトを生成しサーバとの接続を開始
-    const websocket = new WebSocket('ws://157.7.114.58:8082')
+    const websocket = new WebSocket('wss://api.ws-simu.top')
     socketRef.current = websocket
 
     // #2.メッセージ受信時のイベントハンドラを設定
