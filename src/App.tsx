@@ -1,76 +1,16 @@
-import React from 'react';
+import Game from "./game";
 
-import './App.css';
-import { Field } from './field';
-
-interface sendMMMM {
-  type: string;
-  content: {
-    prev: string;
-    next: string;
-    prev_num: number;
-    next_num: number;
-  }
-}
+import Login from "./login";
+import Room from "./room";
+import { Routes, Route } from "react-router-dom";
 function App() {
-  const [message, setMessage] = React.useState<sendMMMM>()
-  const socketRef = React.useRef<WebSocket>()
-
-  // #0.WebSocket関連の処理は副作用なので、useEffect内で実装
-  React.useEffect(() => {
-    //第二引数に空配列を指定しているため初回レンダー時のみ引かれる
-    //ここでセッション番号とユーザー番号を送信
-    //セッションとユーザー番号から盤面情報を確定させる
-    //試合開始時にどのようにするかをちょっと考えないといけない
-    const session = "test";
-    const user = "test";
-    //ここでaxios
-
-    // #1.WebSocketオブジェクトを生成しサーバとの接続を開始
-    const websocket = new WebSocket('wss://api.ws-simu.top')
-    socketRef.current = websocket
-
-    // #2.メッセージ受信時のイベントハンドラを設定
-    const onMessage = (event: MessageEvent<string>) => {
-
-      setMessage(JSON.parse(event.data))
-    }
-    websocket.addEventListener('message', onMessage)
-
-    // #3.useEffectのクリーンアップの中で、WebSocketのクローズ処理を実行
-    return () => {
-      websocket.close()
-      websocket.removeEventListener('message', onMessage)
-    }
-  }, [])
-
-
-  const fieldNameArray: string[] = ["waitingRoom", "deck", "hands", "stage", "level", "stock", "clock", "public"]
-  const fieldNameArray2: string[] = ["waitingRoom", "deck", "hands", "stage", "level", "stock", "clock", "public"]
-
-
   return (
-    <div className="App">
-      <div>最後に受信したメッセージ: {JSON.stringify(message)}</div>
-
-      <Field type={message ? message.type : "test"} content={message ? message.content : {}} />
-      {fieldNameArray2.map((atatat2) => {
-        return fieldNameArray.map((atatat) => {
-
-          return <button
-            type="button"
-            onClick={() => {
-              // #4.WebSocketでメッセージを送信する場合は、イベントハンドラ内でsendメソッドを実行
-              socketRef.current?.send(`{"type":"move","content":{"prev":` + `"` + atatat2 + `"` + `,"next":` + `"` + atatat + `"` + `,"prev_num":1,"next_num":1}}`)
-              console.log(`{"type":"move","content":{"prev":` + `"` + atatat2 + `"` + `,"next":` + `"` + atatat + `"` + `,"prev_num":1,"next_num":1}}`)
-            }}
-          >
-            {atatat2}→{atatat}
-          </button>
-        })
-
-      })}
-
+    <div>
+      <Routes>
+        <Route path="/" element={<Login />} />
+        <Route path="/room" element={<Room />} />
+        <Route path="/game" element={<Game />} />
+      </Routes>
     </div>
   );
 }
