@@ -18,6 +18,14 @@ function App() {
 
   // #0.WebSocket関連の処理は副作用なので、useEffect内で実装
   React.useEffect(() => {
+    //第二引数に空配列を指定しているため初回レンダー時のみ引かれる
+    //ここでセッション番号とユーザー番号を送信
+    //セッションとユーザー番号から盤面情報を確定させる
+    //試合開始時にどのようにするかをちょっと考えないといけない
+    const session = "test";
+    const user = "test";
+    //ここでaxios
+
     // #1.WebSocketオブジェクトを生成しサーバとの接続を開始
     const websocket = new WebSocket('wss://api.ws-simu.top')
     socketRef.current = websocket
