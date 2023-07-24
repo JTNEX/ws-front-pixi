@@ -2,6 +2,7 @@ import './App.css';
 import axios from "axios";
 import React from 'react';
 import RoomTable from './roomtable';
+import Headers from './header';
 const baseURL = "https://api.ws-simu.top/user/me";
 function Room() {
 
@@ -17,6 +18,7 @@ function Room() {
 
     return (
         <div>
+            <Headers userId={post.userId} userName={post.Name}></Headers>
             <h1>{post.userId}</h1>
             <p>{post.userName}</p>
             <RoomTable></RoomTable>

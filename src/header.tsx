@@ -4,15 +4,19 @@ import Box from '@mui/material/Box';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import IconButton from '@mui/material/IconButton';
-import MenuIcon from '@mui/icons-material/Menu';
+
 import AccountCircle from '@mui/icons-material/AccountCircle';
 import Switch from '@mui/material/Switch';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import FormGroup from '@mui/material/FormGroup';
 import MenuItem from '@mui/material/MenuItem';
 import Menu from '@mui/material/Menu';
-
-export default function Header() {
+interface Props {
+    userId: string;
+    userName: string;
+}
+export default function Header(Props: Props) {
+    const { userId, userName } = Props;
     const [auth, setAuth] = React.useState(true);
     const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
 
@@ -51,10 +55,12 @@ export default function Header() {
                         aria-label="menu"
                         sx={{ mr: 2 }}
                     >
-                        <MenuIcon />
+                        <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
+                            あなたの名前:{userName}
+                        </Typography>
                     </IconButton>
                     <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
-                        Photos
+                        WS
                     </Typography>
                     {auth && (
                         <div>
@@ -83,8 +89,8 @@ export default function Header() {
                                 open={Boolean(anchorEl)}
                                 onClose={handleClose}
                             >
-                                <MenuItem onClick={handleClose}>Profile</MenuItem>
-                                <MenuItem onClick={handleClose}>My account</MenuItem>
+                                <MenuItem onClick={handleClose}>{userId}</MenuItem>
+                                <MenuItem onClick={handleClose}>{userName}</MenuItem>
                             </Menu>
                         </div>
                     )}
