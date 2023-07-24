@@ -4,7 +4,7 @@ import React from 'react';
 const baseURL = "https://api.ws-simu.top/user/me";
 function Room() {
 
-    const [post, setPost] = React.useState(null);
+    const [post, setPost] = React.useState(Object);
 
     React.useEffect(() => {
         axios.get(baseURL).then((response) => {
