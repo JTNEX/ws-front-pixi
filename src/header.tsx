@@ -16,7 +16,8 @@ interface Props {
     userName: string;
 }
 export default function Header(Props: Props) {
-    const { userId, userName } = Props;
+    const { userId } = Props;
+    const { userName } = Props;
     const [auth, setAuth] = React.useState(true);
     const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
 
@@ -34,18 +35,6 @@ export default function Header(Props: Props) {
 
     return (
         <Box sx={{ flexGrow: 1 }}>
-            <FormGroup>
-                <FormControlLabel
-                    control={
-                        <Switch
-                            checked={auth}
-                            onChange={handleChange}
-                            aria-label="login switch"
-                        />
-                    }
-                    label={auth ? 'Logout' : 'Login'}
-                />
-            </FormGroup>
             <AppBar position="static">
                 <Toolbar>
                     <IconButton

@@ -18,7 +18,7 @@ function Room() {
 
     return (
         <div>
-            <Headers userId={post.userId} userName={post.Name}></Headers>
+            <Headers userId={post.userId} userName={post.userName}></Headers>
             <h1>{post.userId}</h1>
             <p>{post.userName}</p>
             <RoomTable></RoomTable>
