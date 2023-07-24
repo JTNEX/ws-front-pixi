@@ -5,11 +5,11 @@ import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
-import TablePagination from '@mui/material/TablePagination';
 import TableRow from '@mui/material/TableRow';
+import { Button } from '@mui/material';
 
 interface Column {
-    id: 'player1' | 'player2' | 'observers';
+    id: 'room_id' | 'player1' | 'player2' | 'observers';
     label: string;
     minWidth?: number;
     align?: 'right';
@@ -17,6 +17,7 @@ interface Column {
 }
 
 const columns: readonly Column[] = [
+    { id: "room_id", label: "RoomID", minWidth: 170 },
     { id: 'player1', label: 'Player1', minWidth: 170 },
     { id: 'player2', label: 'Player2', minWidth: 170 },
     {
@@ -29,6 +30,7 @@ const columns: readonly Column[] = [
 ];
 
 interface Data {
+    room_id: string;
     player1: string;
     player2: string;
     observers: number;
@@ -36,11 +38,11 @@ interface Data {
 
 
 const rows = [
-    { player1: 'India', player2: 'IN', observers: 1324171354 },
-    { player1: 'China', player2: 'CN', observers: 1403500365 },
-    { player1: 'Italy', player2: null, observers: 60483973 },
-    { player1: 'United States', player2: 'US', observers: 327167434 },
-    { player1: 'Canada', player2: 'CA', observers: 37602103 },
+    { room_id: 0, player1: 'Canada', player2: 'CA', observers: 37602103 },
+    { room_id: 1, player1: 'India', player2: 'IN', observers: 1324171354 },
+    { room_id: 2, player1: 'China', player2: 'CN', observers: 1403500365 },
+    { room_id: 3, player1: 'Italy', player2: null, observers: 60483973 },
+    { room_id: 4, player1: 'United States', player2: 'US', observers: 327167434 },
 
 ];
 
@@ -91,6 +93,7 @@ export default function RoomTable(Props: any) {
                                                     {column.format && typeof value === 'number'
                                                         ? column.format(value)
                                                         : value}
+                                                    <Button />
                                                 </TableCell>
                                             );
                                         })}
