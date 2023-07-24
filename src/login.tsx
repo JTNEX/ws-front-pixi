@@ -4,9 +4,10 @@ import './App.css';
 
 function Login() {
 
+
     return (
         <div className="App">
-            <p>Login</p>
+            <a href='https://api.ws-simu.top/auth/login'>Login</a>
         </div>
     );
 }
