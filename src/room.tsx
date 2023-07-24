@@ -1,10 +1,23 @@
 import './App.css';
-
+import axios from "axios";
+import React from 'react';
+const baseURL = "https://api.ws-simu.top/user/me";
 function Room() {
 
+    const [post, setPost] = React.useState(null);
+
+    React.useEffect(() => {
+        axios.get(baseURL).then((response) => {
+            setPost(response.data);
+        });
+    }, []);
+
+    if (!post) return null;
+
     return (
-        <div className="App">
-            <p>Room</p>
+        <div>
+            <h1>{post.userId}</h1>
+            <p>{post.userName}</p>
         </div>
     );
 }
