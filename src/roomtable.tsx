@@ -38,7 +38,7 @@ interface Data {
 const rows = [
     { player1: 'India', player2: 'IN', observers: 1324171354 },
     { player1: 'China', player2: 'CN', observers: 1403500365 },
-    { player1: 'Italy', player2: 'IT', observers: 60483973 },
+    { player1: 'Italy', player2: null, observers: 60483973 },
     { player1: 'United States', player2: 'US', observers: 327167434 },
     { player1: 'Canada', player2: 'CA', observers: 37602103 },
 
