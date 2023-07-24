@@ -55,12 +55,13 @@ export default function Header(Props: Props) {
                         aria-label="menu"
                         sx={{ mr: 2 }}
                     >
-                        <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
-                            あなたの名前:{userName}
-                        </Typography>
+
                     </IconButton>
                     <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
                         WS
+                    </Typography>
+                    <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
+                        あなたの名前:{userName}
                     </Typography>
                     {auth && (
                         <div>
@@ -89,8 +90,8 @@ export default function Header(Props: Props) {
                                 open={Boolean(anchorEl)}
                                 onClose={handleClose}
                             >
-                                <MenuItem onClick={handleClose}>{userId}</MenuItem>
-                                <MenuItem onClick={handleClose}>{userName}</MenuItem>
+                                <MenuItem onClick={handleClose}>ID:{userId}</MenuItem>
+
                             </Menu>
                         </div>
                     )}
