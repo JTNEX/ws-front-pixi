@@ -7,7 +7,7 @@ function Room() {
     const [post, setPost] = React.useState(Object);
 
     React.useEffect(() => {
-        axios.get(baseURL).then((response) => {
+        axios.get(baseURL, { withCredentials: true }).then((response) => {
             setPost(response.data);
         });
     }, []);
