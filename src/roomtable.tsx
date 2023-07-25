@@ -17,7 +17,7 @@ interface Column {
 }
 
 const columns: readonly Column[] = [
-    { id: "room_id", label: "RoomID", minWidth: 170 },
+    { id: "roomId", label: "RoomID", minWidth: 170 },
     { id: 'player1', label: 'Player1', minWidth: 170 },
     { id: 'player2', label: 'Player2', minWidth: 170 },
     {
@@ -30,7 +30,7 @@ const columns: readonly Column[] = [
 ];
 
 interface Data {
-    room_id: string;
+    roomId: string;
     player1: string;
     player2: string;
     observers: number;
@@ -90,10 +90,8 @@ export default function RoomTable(Props: any) {
                                             const value = row[column.id];
                                             return (
                                                 <TableCell key={column.id} align={column.align}>
-                                                    {column.format && typeof value === 'number'
-                                                        ? column.format(value)
-                                                        : value}
-                                                    {value || value === 0 && column.id !== "roomId" || column.id !== "observers" ? value :
+
+                                                    {value || value === 0 || column.id === "roomId" || column.id !== "observers" ? value :
                                                         <Link to={value || column.id === "observers" ? `game/${row.roomId}` : "/login"}> <Button style={{ color: 'white', backgroundColor: 'blue' }} >参加する</Button ></Link>}
                                                 </TableCell>
                                             );
