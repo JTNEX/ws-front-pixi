@@ -2,7 +2,7 @@ import React from 'react';
 
 import './App.css';
 import { Field } from './field';
-
+import { useParams } from 'react-router-dom';
 interface sendMMMM {
     type: string;
     content: {
@@ -16,7 +16,7 @@ interface sendMMMM {
 function Game(props: any) {
     const [message, setMessage] = React.useState<sendMMMM>()
     const socketRef = React.useRef<WebSocket>()
-    const roomId = props.match.params.roomId;
+    const { roomId } = useParams();
     console.log(roomId);
     // #0.WebSocket関連の処理は副作用なので、useEffect内で実装
     React.useEffect(() => {
