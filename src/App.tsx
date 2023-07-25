@@ -11,7 +11,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/room" element={<Room />} />
-        <Route path="/game" element={<Game />} />
+        <Route path="/game/:roomId" element={<Game />} />
       </Routes>
     </div>
   );

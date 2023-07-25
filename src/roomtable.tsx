@@ -7,9 +7,9 @@ import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import { Button } from '@mui/material';
-
+import { Link } from 'react-router-dom';
 interface Column {
-    id: 'room_id' | 'player1' | 'player2' | 'observers';
+    id: 'roomId' | 'player1' | 'player2' | 'observers';
     label: string;
     minWidth?: number;
     align?: 'right';
@@ -38,11 +38,11 @@ interface Data {
 
 
 const rows = [
-    { room_id: 0, player1: 'Canada', player2: 'CA', observers: 37602103 },
-    { room_id: 1, player1: 'India', player2: 'IN', observers: 1324171354 },
-    { room_id: 2, player1: 'China', player2: 'CN', observers: 1403500365 },
-    { room_id: 3, player1: 'Italy', player2: null, observers: 60483973 },
-    { room_id: 4, player1: 'United States', player2: 'US', observers: 327167434 },
+    { roomId: 0, player1: 'Canada', player2: 'CA', observers: 37602103 },
+    { roomId: 1, player1: 'India', player2: 'IN', observers: 1324171354 },
+    { roomId: 2, player1: 'China', player2: 'CN', observers: 1403500365 },
+    { roomId: 3, player1: 'Italy', player2: null, observers: 60483973 },
+    { roomId: 4, player1: 'United States', player2: 'US', observers: 327167434 },
 
 ];
 
@@ -93,7 +93,7 @@ export default function RoomTable(Props: any) {
                                                     {column.format && typeof value === 'number'
                                                         ? column.format(value)
                                                         : value}
-                                                    {value || value === 0 && column.id !== "room_id" ? value : <Button style={{ color: 'white', backgroundColor: 'blue' }}>参加する</Button>}
+                                                    {value && column.id !== "roomId" ? value : <Button style={{ color: 'white', backgroundColor: 'blue' }} component={Link} to={value || column.id === 'observers' ? `game/${row.roomId}` : "/login"}>参加する</Button >}
                                                 </TableCell>
                                             );
                                         })}
@@ -104,6 +104,6 @@ export default function RoomTable(Props: any) {
                 </Table>
             </TableContainer>
 
-        </Paper>
+        </Paper >
     );
 }
