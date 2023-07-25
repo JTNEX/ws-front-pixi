@@ -93,7 +93,7 @@ export default function RoomTable(Props: any) {
                                                     {column.format && typeof value === 'number'
                                                         ? column.format(value)
                                                         : value}
-                                                    {value && !0 ? value : <Button style={{ color: 'white', backgroundColor: 'red' }} />}
+                                                    {value || value === 0 && column.id !== "room_id" ? value : <Button style={{ color: 'white', backgroundColor: 'blue' }}>参加する</Button>}
                                                 </TableCell>
                                             );
                                         })}
