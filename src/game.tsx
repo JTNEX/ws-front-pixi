@@ -12,10 +12,12 @@ interface sendMMMM {
         next_num: number;
     }
 }
-function Game() {
+
+function Game(props: any) {
     const [message, setMessage] = React.useState<sendMMMM>()
     const socketRef = React.useRef<WebSocket>()
-
+    const roomId = props.match.params.roomId;
+    console.log(roomId);
     // #0.WebSocket関連の処理は副作用なので、useEffect内で実装
     React.useEffect(() => {
         //第二引数に空配列を指定しているため初回レンダー時のみ引かれる
