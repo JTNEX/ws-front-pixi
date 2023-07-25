@@ -92,7 +92,7 @@ export default function RoomTable(Props: any) {
                                                 <TableCell key={column.id} align={column.align}>
 
                                                     {(value || value === 0 || column.id === "roomId") && (column.id !== "observers") ? value :
-                                                        <Link to={value || column.id === "observers" ? `game/${row.roomId}` : "/login"}><Button style={{ color: 'white', backgroundColor: 'blue' }} >参加する</Button ></Link>}
+                                                        <Link to={value || column.id === "observers" ? `../game/${row.roomId}` : "../login"}><Button style={{ color: 'white', backgroundColor: 'blue' }} >参加する</Button ></Link>}
                                                 </TableCell>
                                             );
                                         })}
