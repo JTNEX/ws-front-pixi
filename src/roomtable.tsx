@@ -93,7 +93,8 @@ export default function RoomTable(Props: any) {
                                                     {column.format && typeof value === 'number'
                                                         ? column.format(value)
                                                         : value}
-                                                    {value && column.id !== "roomId" ? value : <Button style={{ color: 'white', backgroundColor: 'blue' }} component={Link} to={value || column.id === 'observers' ? `game/${row.roomId}` : "/login"}>参加する</Button >}
+                                                    {value || value === 0 && column.id !== "roomId" || column.id !== "observers" ? value :
+                                                        <Link to={value || column.id === "observers" ? `game/${row.roomId}` : "/login"}> <Button style={{ color: 'white', backgroundColor: 'blue' }} >参加する</Button ></Link>}
                                                 </TableCell>
                                             );
                                         })}
