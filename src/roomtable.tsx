@@ -94,7 +94,7 @@ export default function RoomTable(Props: any) {
                                             const value = row[column.id];
                                             if (column.id === "roomId") {
                                                 <TableCell key={column.id} align={column.align}>
-                                                    {index.toString()}
+                                                    test
                                                 </TableCell>
                                             }
 
