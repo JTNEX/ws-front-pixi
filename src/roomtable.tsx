@@ -86,12 +86,13 @@ export default function RoomTable(Props: any) {
                     <TableBody>
                         {rooms
                             .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
-                            .map((row: Data) => {
+                            .map((row: Data, index: number) => {
+                                { row.roomId = index.toString() }
                                 return (
                                     <TableRow hover role="checkbox" tabIndex={-1} key={row.player1}>
 
                                         {columns.map((column, index) => {
-                                            row.roomId = (index).toString();
+
                                             const value = row[column.id];
 
                                             return (
