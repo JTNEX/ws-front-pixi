@@ -55,7 +55,7 @@ export default function RoomTable(Props: any) {
     console.log(rooms);
     const [page, setPage] = React.useState(0);
     const [rowsPerPage, setRowsPerPage] = React.useState(10);
-
+    console.log("test");
     const handleChangePage = (event: unknown, newPage: number) => {
         setPage(newPage);
     };
