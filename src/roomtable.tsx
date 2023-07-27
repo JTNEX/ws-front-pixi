@@ -101,7 +101,7 @@ export default function RoomTable(Props: any) {
                                                 <TableCell key={column.id} align={column.align}>
                                                     {(value || value === 0 || column.id === "roomId") && (column.id !== "observers") ? value :
                                                         <Link to={value || column.id === "observers" ? `/game/${row.roomId}` : "/login"}><Button style={{ color: 'white', backgroundColor: 'blue' }} onClick={() =>
-                                                            axios.post(baseURL + `/rooms/enter/${row.roomId}`, {
+                                                            axios.post(baseURL + `/rooms/enter/${row.id}`, {
                                                                 withCredentials: true
                                                                 , playerId: user.id, playerName: user.userName,
                                                                 playerNumber: column.id === "observers" ? -1 : (column.id === "player0" ? 0 : 1)
