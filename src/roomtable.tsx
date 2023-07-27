@@ -103,7 +103,8 @@ export default function RoomTable(Props: any) {
                                                         <Link to={value || column.id === "observers" ? `/game/${row.roomId}` : "/login"}><Button style={{ color: 'white', backgroundColor: 'blue' }} onClick={() =>
                                                             axios.post(baseURL + `/rooms/enter/${row.roomId}`, {
                                                                 withCredentials: true
-                                                                , playerId: user.id, playerName: user.userName
+                                                                , playerId: user.id, playerName: user.userName,
+                                                                playerNumber: column.id === "observers" ? -1 : (column.id === "player0" ? 0 : 1)
                                                             }).then((response) => {
                                                                 console.log(response.data);
                                                             })} >参加する</Button ></Link>}
