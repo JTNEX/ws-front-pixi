@@ -34,11 +34,12 @@ interface Data {
     player1: string;
     player2: string;
     observers: number;
-}
+    id: string;
+}//これをRowsといれかえる
 
 
 const rows = [
-    { roomId: 0, player1: 'Canada', player2: 'CA', observers: 37602103 },
+    { roomId: 0, player1: 'Canada', player2: 'CA', observers: 37602103, },
     { roomId: 1, player1: 'India', player2: 'IN', observers: 1324171354 },
     { roomId: 2, player1: 'China', player2: 'CN', observers: 1403500365 },
     { roomId: 3, player1: 'Italy', player2: null, observers: 60483973 },

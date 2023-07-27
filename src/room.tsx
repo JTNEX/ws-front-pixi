@@ -15,7 +15,10 @@ function Room() {
         });
         axios.get(baseURL + "/rooms/list", { withCredentials: true }).then((response) => {
             setRooms(response.data);
+            console.log(JSON.parse(rooms));
         });
+        console.log("test");
+
     }, []);
 
     if (!user) return null;//ユーザー情報がない場合は何も表示しない
