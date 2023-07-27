@@ -49,9 +49,7 @@ const rows = [
 
 export default function RoomTable(Props: any) {
     const { rooms } = Props;
-    for (const room in rooms) {
-        console.log(room);
-    }
+    console.log(rooms);
     const [page, setPage] = React.useState(0);
     const [rowsPerPage, setRowsPerPage] = React.useState(10);
 
