@@ -10,7 +10,7 @@ import { Button } from '@mui/material';
 import { Link } from 'react-router-dom';
 import { idText } from 'typescript';
 interface Column {
-    id: 'roomId' | 'player1' | 'player2' | 'observers';
+    id: 'roomId' | 'player0' | 'player1' | 'observers';
     label: string;
     minWidth?: number;
     align?: 'right';
@@ -19,8 +19,8 @@ interface Column {
 
 const columns: readonly Column[] = [
     { id: "roomId", label: "RoomID", minWidth: 170 },
+    { id: 'player0', label: 'Player0', minWidth: 170 },
     { id: 'player1', label: 'Player1', minWidth: 170 },
-    { id: 'player2', label: 'Player2', minWidth: 170 },
     {
         id: 'observers',
         label: 'Observers',
@@ -32,19 +32,19 @@ const columns: readonly Column[] = [
 
 interface Data {
     roomId: string;
+    player0: string;
     player1: string;
-    player2: string;
     observers: number;
     id: string;
 }//これをRowsといれかえる
 
 
 const rows = [
-    { roomId: 0, player1: 'Canada', player2: 'CA', observers: 37602103, },
-    { roomId: 1, player1: 'India', player2: 'IN', observers: 1324171354 },
-    { roomId: 2, player1: 'China', player2: 'CN', observers: 1403500365 },
-    { roomId: 3, player1: 'Italy', player2: null, observers: 60483973 },
-    { roomId: 4, player1: 'United States', player2: 'US', observers: 327167434 },
+    { roomId: 0, player0: 'Canada', player: 'CA', observers: 37602103, },
+    { roomId: 1, player0: 'India', player2: 'IN', observers: 1324171354 },
+    { roomId: 2, player0: 'China', player2: 'CN', observers: 1403500365 },
+    { roomId: 3, player0: 'Italy', player2: null, observers: 60483973 },
+    { roomId: 4, player0: 'United States', player2: 'US', observers: 327167434 },
 
 ];
 interface Props {
