@@ -48,7 +48,7 @@ const rows = [
 ];
 
 export default function RoomTable(Props: any) {
-    const rooms = Props;
+    const { rooms } = Props;
     for (const room in rooms) {
         console.log(room);
     }
