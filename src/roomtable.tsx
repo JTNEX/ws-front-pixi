@@ -46,6 +46,9 @@ const rows = [
     { roomId: 4, player1: 'United States', player2: 'US', observers: 327167434 },
 
 ];
+interface Props {
+    rooms: Data[];
+}
 
 export default function RoomTable(Props: any) {
     const { rooms } = Props;
@@ -80,9 +83,9 @@ export default function RoomTable(Props: any) {
                         </TableRow>
                     </TableHead>
                     <TableBody>
-                        {rows
+                        {rooms
                             .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
-                            .map((row) => {
+                            .map((row: Data) => {
                                 return (
                                     <TableRow hover role="checkbox" tabIndex={-1} key={row.player1}>
                                         {columns.map((column) => {

@@ -7,7 +7,7 @@ const baseURL = "https://api.ws-simu.top";
 function Room() {
 
     const [user, setUser] = React.useState(Object);
-    const [rooms, setRooms] = React.useState(Object);
+    const [rooms, setRooms] = React.useState([Object]);
 
     React.useEffect(() => {
         axios.get(baseURL + "/user/me", { withCredentials: true }).then((response) => {
