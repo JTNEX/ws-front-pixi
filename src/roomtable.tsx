@@ -8,6 +8,7 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import { Button } from '@mui/material';
 import { Link } from 'react-router-dom';
+import { idText } from 'typescript';
 interface Column {
     id: 'roomId' | 'player1' | 'player2' | 'observers';
     label: string;
@@ -88,11 +89,17 @@ export default function RoomTable(Props: any) {
                             .map((row: Data) => {
                                 return (
                                     <TableRow hover role="checkbox" tabIndex={-1} key={row.player1}>
-                                        {columns.map((column) => {
+
+                                        {columns.map((column, index) => {
                                             const value = row[column.id];
+                                            if (column.id === "roomId") {
+                                                <TableCell key={column.id} align={column.align}>
+                                                    {index.toString()}
+                                                </TableCell>
+                                            }
+
                                             return (
                                                 <TableCell key={column.id} align={column.align}>
-
                                                     {(value || value === 0 || column.id === "roomId") && (column.id !== "observers") ? value :
                                                         <Link to={value || column.id === "observers" ? `/game/${row.roomId}` : "/login"}><Button style={{ color: 'white', backgroundColor: 'blue' }} >参加する</Button ></Link>}
                                                 </TableCell>
