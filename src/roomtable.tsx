@@ -91,13 +91,13 @@ export default function RoomTable(Props: any) {
                                     <TableRow hover role="checkbox" tabIndex={-1} key={row.player1}>
 
                                         {columns.map((column, index) => {
-                                            console.log(index);
-                                            const value = row[column.id];
                                             if (column.id === "roomId") {
                                                 <TableCell key={column.id} align={column.align}>
                                                     test
                                                 </TableCell>
                                             }
+
+                                            const value = row[column.id];
 
                                             return (
                                                 <TableCell key={column.id} align={column.align}>
