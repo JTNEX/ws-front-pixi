@@ -6,9 +6,10 @@ import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
-import { Button } from '@mui/material';
+import { Button, useRadioGroup } from '@mui/material';
 import { Link } from 'react-router-dom';
 import { idText } from 'typescript';
+import axios from 'axios';
 interface Column {
     id: 'roomId' | 'player0' | 'player1' | 'observers';
     label: string;
@@ -16,7 +17,7 @@ interface Column {
     align?: 'right';
     format?: (value: number) => string;
 }
-
+const baseURL = "https://api.ws-simu.top";
 const columns: readonly Column[] = [
     { id: "roomId", label: "RoomID", minWidth: 170 },
     { id: 'player0', label: 'Player0', minWidth: 170 },
@@ -53,6 +54,7 @@ interface Props {
 
 export default function RoomTable(Props: any) {
     const { rooms } = Props;
+    const { user } = Props;
     console.log(rooms);
     const [page, setPage] = React.useState(0);
     const [rowsPerPage, setRowsPerPage] = React.useState(10);
@@ -98,7 +100,13 @@ export default function RoomTable(Props: any) {
                                             return (
                                                 <TableCell key={column.id} align={column.align}>
                                                     {(value || value === 0 || column.id === "roomId") && (column.id !== "observers") ? value :
-                                                        <Link to={value || column.id === "observers" ? `/game/${row.roomId}` : "/login"}><Button style={{ color: 'white', backgroundColor: 'blue' }} >参加する</Button ></Link>}
+                                                        <Link to={value || column.id === "observers" ? `/game/${row.roomId}` : "/login"}><Button style={{ color: 'white', backgroundColor: 'blue' }} onClick={() =>
+                                                            axios.post(baseURL + `/rooms/enter/${row.roomId}`, {
+                                                                withCredentials: true
+                                                                , playerId: user.id, playerName: user.userName
+                                                            }).then((response) => {
+                                                                console.log(response.data);
+                                                            })} >参加する</Button ></Link>}
                                                 </TableCell>
                                             );
                                         })}

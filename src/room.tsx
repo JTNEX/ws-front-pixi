@@ -26,7 +26,7 @@ function Room() {
     return (
         <div>
             <Headers userId={user.userId} userName={user.userName}></Headers>
-            <RoomTable rooms={rooms} ></RoomTable>
+            <RoomTable rooms={rooms} user={user}></RoomTable>
         </div>
 
     );
