@@ -15,7 +15,7 @@ function Room() {
         });
         axios.get(baseURL + "/rooms/list", { withCredentials: true }).then((response) => {
             setRooms(response.data);
-            console.log(JSON.parse(rooms));
+            console.log(rooms);
         });
         console.log("test");
 
