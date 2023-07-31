@@ -24,7 +24,7 @@ function Game(props: any) {
         //ここでセッション番号とユーザー番号を送信
         //セッションとユーザー番号から盤面情報を確定させる
         //試合開始時にどのようにするかをちょっと考えないといけない
-        const session = "test";
+        const session = { sessionId: roomId };
         const user = "test";
         //ここでaxios.getでクエリパラメータでセッションとユーザー番号を送信して盤面情報を受け取る
 
@@ -64,7 +64,7 @@ function Game(props: any) {
                         type="button"
                         onClick={() => {
                             // #4.WebSocketでメッセージを送信する場合は、イベントハンドラ内でsendメソッドを実行
-                            socketRef.current?.send(`{"type":"move","content":{"prev":` + `"` + atatat2 + `"` + `,"next":` + `"` + atatat + `"` + `,"prev_num":1,"next_num":1}}`)
+                            socketRef.current?.send(`{"type":"move","content":{"session":{sessionId:${roomId}},"prev":` + `"` + atatat2 + `"` + `,"next":` + `"` + atatat + `"` + `,"prev_num":1,"next_num":1}}`)
                             console.log(`{"type":"move","content":{"prev":` + `"` + atatat2 + `"` + `,"next":` + `"` + atatat + `"` + `,"prev_num":1,"next_num":1}}`)
                         }}
                     >
