@@ -32,7 +32,7 @@ function Game(props: any) {
         const websocket = new WebSocket('wss://api.ws-simu.top')
 
         socketRef.current = websocket
-        socketRef.current?.send('{"type":"join","content":{"session":"' + session + '","user":"' + user + '"}}')
+
         // #2.メッセージ受信時のイベントハンドラを設定
         const onMessage = (event: MessageEvent<string>) => {
 
@@ -63,7 +63,7 @@ function Game(props: any) {
                     // #4.WebSocketでメッセージを送信する場合は、イベントハンドラ内でsendメソッドを実行
                     socketRef.current?.send('{"type":"move","content":{"session":{"sessionId":"' + roomId + '"}}}')
 
-                }}></button>
+                }}>test</button>
             {fieldNameArray2.map((atatat2) => {
                 return fieldNameArray.map((atatat) => {
 
