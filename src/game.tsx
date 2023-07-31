@@ -64,7 +64,7 @@ function Game(props: any) {
                         type="button"
                         onClick={() => {
                             // #4.WebSocketでメッセージを送信する場合は、イベントハンドラ内でsendメソッドを実行
-                            socketRef.current?.send(`{"type":"move","content":{"session":{"sessionId":${roomId}},"prev":` + `"` + atatat2 + `"` + `,"next":` + `"` + atatat + `"` + `,"prev_num":1,"next_num":1}}`)
+                            socketRef.current?.send(`{"type":"move","content":{"session":{"sessionId":+"${roomId}"},"prev":` + `"` + atatat2 + `"` + `,"next":` + `"` + atatat + `"` + `,"prev_num":1,"next_num":1}}`)
                             console.log(`{"type":"move","content":{"prev":` + `"` + atatat2 + `"` + `,"next":` + `"` + atatat + `"` + `,"prev_num":1,"next_num":1}}`)
                         }}
                     >
