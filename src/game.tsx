@@ -41,6 +41,7 @@ function Game(props: any) {
 
         // #3.useEffectのクリーンアップの中で、WebSocketのクローズ処理を実行
         return () => {
+            websocket.send('{"type":"leave","content":{"session":"' + session + '","user":"' + user + '"}}')
             websocket.close()
             websocket.removeEventListener('message', onMessage)
         }
