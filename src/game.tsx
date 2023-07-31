@@ -58,6 +58,12 @@ function Game(props: any) {
             <div>最後に受信したメッセージ: {JSON.stringify(message)}</div>
 
             <Field type={message ? message.type : "test"} content={message ? message.content : {}} />
+            <button type="button"
+                onClick={() => {
+                    // #4.WebSocketでメッセージを送信する場合は、イベントハンドラ内でsendメソッドを実行
+                    socketRef.current?.send('{"type":"move","content":{"session":{"sessionId":"' + roomId + '"}')
+
+                }}></button>
             {fieldNameArray2.map((atatat2) => {
                 return fieldNameArray.map((atatat) => {
 
@@ -72,6 +78,7 @@ function Game(props: any) {
                         {atatat2}→{atatat}
                     </button>
                 })
+
 
             })}
 
