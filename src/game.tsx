@@ -32,6 +32,10 @@ function Game(props: any) {
         const websocket = new WebSocket('wss://api.ws-simu.top')
 
         socketRef.current = websocket
+        websocket.onopen = () => {
+            socketRef.current?.send('{"type":"init","content":{"session":{"sessionId":"' + roomId + '"}}}')
+        }
+
 
         // #2.メッセージ受信時のイベントハンドラを設定
         const onMessage = (event: MessageEvent<string>) => {
