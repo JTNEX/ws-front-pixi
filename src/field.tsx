@@ -205,7 +205,7 @@ export const Field = (props: any) => {
 
         }
 
-    })
+    }, [])
     const [detail, setDetail] = React.useState("/images/empty.png");
     return (
         <div>
