@@ -211,7 +211,7 @@ export const Field = (props: any) => {
         <div>
             <Stage width={1600} height={900} >
                 <Sprite
-                    scale={{ x: 1600 / 1517, y: 900 / 898 }}
+                    scale={{ x: 1600 / 1728, y: 900 / 1117 }}
                     image="/images/background.png"
                     anchor={{ x: 0, y: 0 }}
                 />
