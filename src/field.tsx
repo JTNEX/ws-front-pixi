@@ -8,6 +8,7 @@ import { Card } from './card';
 import { Log } from './log';
 import { type } from 'os';
 import { useEffect, useState } from 'react';
+import { Deck } from '@mui/icons-material';
 interface arops {
     stage: string[];
     waitingRoom: string[];
@@ -123,8 +124,7 @@ export const Field = (props: any) => {
         "GGS:AA",
         "なんかカード",
         true,
-        []
-
+        '',
     )
     const logs: string[] = ["testです", "もう一個テストです", "さらにもう一つ"];
 
@@ -200,9 +200,16 @@ export const Field = (props: any) => {
                         break;
 
                 }
-
                 break;
-
+            case "init":
+                field.stage = props.content.stage;
+                field.waitingRoom = props.content.waitingRoom;
+                field.deck = props.content.deck;
+                field.hands = props.content.hands;
+                field.level = props.content.level;
+                field.stock = props.content.stock;
+                field.clock = props.content.clock;
+                break;
         }
 
     }, [props.content]);
