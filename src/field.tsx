@@ -2,21 +2,32 @@
 import { Stage, Sprite, Container, } from '@pixi/react';
 import React from 'react';
 import { Player } from './player';
-import { isPropertySignature } from 'typescript';
 import { Detail } from './detail';
 import { Card } from './card';
 import { Log } from './log';
-import { type } from 'os';
 import { useEffect, useState } from 'react';
-import { Deck } from '@mui/icons-material';
-interface arops {
-    stage: Card[];
-    waitingRoom: Card[];
-    deck: Card[];
-    hands: Card[];
-    level: Card[];
-    stock: Card[];
-    clock: Card[];
+
+interface content {
+    stage?: Card[];
+    waitingRoom?: Card[];
+    deck?: Card[];
+    hands?: Card[];
+    level?: Card[];
+    stock?: Card[];
+    clock?: Card[];
+    climax?: Card;
+    prev?: string;
+    next?: string;
+    prev_num?: number;
+    next_num?: number;
+    session?: string;
+    user?: string;
+    sessionId?: string;
+    userId?: string;
+}
+interface Props {
+    type: string;
+    content: content;
 }
 interface Game {
     turn: number;
@@ -40,40 +51,11 @@ interface Player {
     temporary: Card[];
 
 }
-interface sendMMMM {
-    type: string;
-    content: {
-        prev: string;
-        next: string;
-        prev_num: number;
-        next_num: number;
-    }
-}
 
 
-interface Methodsender {
-    type: string;
-    content: {
-        userId: string;
-        sessionId: string;
-        game: Game;
-        method: string;
-        args: string;
-    }
-}
-interface Method {
-    type: string;
-    content: Move;
 
-}
-interface Move {
-    prev: string;
-    next: string;
-    prev_num: number;
-    next_num: number;
-}
 
-export const Field = (props: any) => {
+export const Field = (props: Props) => {
 
     const card = new Card(
         "なんかカード",
@@ -133,56 +115,57 @@ export const Field = (props: any) => {
                 let tmp: Card[] = [];
 
                 switch (prev) {//二次元配列で素直に持つべきなのかもしれない
+                    //move||init、みたいに直和型にしてOmitつかう方式がきれいかもしれない
                     case "stage":
-                        tmp = field.stage.splice(prev_num, 1);//二次元配列にしたらいいんじゃないかな!
+                        tmp = field.stage.splice(prev_num ?? 0, 1);//二次元配列にしたらいいんじゃないかな!
                         break;
                     case "waitingRoom":
-                        tmp = field.waitingRoom.splice(prev_num, 1);
+                        tmp = field.waitingRoom.splice(prev_num ?? 0, 1);
                         break;
                     case "deck":
-                        tmp = field.deck.splice(prev_num, 1);
+                        tmp = field.deck.splice(prev_num ?? 0, 1);
                         break;
                     case "hands":
-                        tmp = field.hands.splice(prev_num, 1);
+                        tmp = field.hands.splice(prev_num ?? 0, 1);
                         break;
                     case "level":
-                        tmp = field.level.splice(prev_num, 1);
+                        tmp = field.level.splice(prev_num ?? 0, 1);
                         break;
                     case "stock":
-                        tmp = field.stock.splice(prev_num, 1);
+                        tmp = field.stock.splice(prev_num ?? 0, 1);
                         break;
                     case "clock":
-                        tmp = field.clock.splice(prev_num, 1);
+                        tmp = field.clock.splice(prev_num ?? 0, 1);
                         break;
                     case "public":
-                        tmp = field.deck.splice(prev_num, 1);
+                        tmp = field.deck.splice(prev_num ?? 0, 1);
                         break;
 
                 }
                 switch (next) {
                     case "stage":
-                        field.stage.splice(next_num, 1, ...tmp);
+                        field.stage.splice(next_num ?? 0, 1, ...tmp);
                         break;
                     case "waitingRoom":
-                        field.waitingRoom.splice(next_num, 0, ...tmp);
+                        field.waitingRoom.splice(next_num ?? 0, 0, ...tmp);
                         break;
                     case "deck":
-                        field.deck.splice(next_num, 0, ...tmp);
+                        field.deck.splice(next_num ?? 0, 0, ...tmp);
                         break;
                     case "hands":
-                        field.hands.splice(next_num, 0, ...tmp);
+                        field.hands.splice(next_num ?? 0, 0, ...tmp);
                         break;
                     case "level":
-                        field.level.splice(next_num, 0, ...tmp);
+                        field.level.splice(next_num ?? 0, 0, ...tmp);
                         break;
                     case "stock":
-                        field.stock.splice(next_num, 0, ...tmp);
+                        field.stock.splice(next_num ?? 0, 0, ...tmp);
                         break;
                     case "clock":
-                        field.clock.splice(next_num, 0, ...tmp);
+                        field.clock.splice(next_num ?? 0, 0, ...tmp);
                         break;
                     case "public":
-                        field.deck.splice(next_num, 0, ...tmp);
+                        field.deck.splice(next_num ?? 0, 0, ...tmp);
                         break;
 
                 }
@@ -191,13 +174,13 @@ export const Field = (props: any) => {
                 console.log("init");
                 console.log(props.content);
                 console.log(props.content.deck);
-                field.stage = props.content.stage;
-                field.waitingRoom = props.content.waitingRoom;
-                field.deck = props.content.deck;
-                field.hands = props.content.hands;
-                field.level = props.content.level;
-                field.stock = props.content.stock;
-                field.clock = props.content.clock;
+                field.stage = props.content.stage ?? [];
+                field.waitingRoom = props.content.waitingRoom ?? [];
+                field.deck = props.content.deck ?? [];
+                field.hands = props.content.hands ?? [];
+                field.level = props.content.level ?? [];
+                field.stock = props.content.stock ?? [];
+                field.clock = props.content.clock ?? [];
                 break;
             //あとで敵フィールドもやってください
         }

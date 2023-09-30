@@ -82,18 +82,18 @@ function Game() {
                     socketRef.current?.send('{"type":"init","content":{"session":{"sessionId":"' + roomId + '"}}}')
 
                 }}>test</button>
-            {fieldNameArray2.map((atatat2) => {
-                return fieldNameArray.map((atatat) => {
+            {fieldNameArray2.map((prevArea) => {
+                return fieldNameArray.map((nextArea) => {
 
                     return <button
                         type="button"
                         onClick={() => {
                             // #4.WebSocketでメッセージを送信する場合は、イベントハンドラ内でsendメソッドを実行
-                            socketRef.current?.send(`{"type":"move","content":{"session":{"sessionId":"${roomId}"},"prev":` + `"` + atatat2 + `"` + `,"next":` + `"` + atatat + `"` + `,"prev_num":1,"next_num":1}}`)
-                            console.log(`{"type":"move","content":{"prev":` + `"` + atatat2 + `"` + `,"next":` + `"` + atatat + `"` + `,"prev_num":1,"next_num":1}}`)
+                            socketRef.current?.send(`{"type":"move","content":{"session":{"sessionId":"${roomId}"},"prev":` + `"` + prevArea + `"` + `,"next":` + `"` + nextArea + `"` + `,"prev_num":1,"next_num":1}}`)
+                            console.log(`{"type":"move","content":{"prev":` + `"` + prevArea + `"` + `,"next":` + `"` + nextArea + `"` + `,"prev_num":1,"next_num":1}}`)
                         }}
                     >
-                        {atatat2}→{atatat}
+                        {prevArea}→{nextArea}
                     </button>
                 })
 
