@@ -3,10 +3,18 @@ import React from 'react';
 import './App.css';
 import { Field } from './field';
 import { useParams } from 'react-router-dom';
-
+interface sendMMMM {
+    type: string;
+    content: {
+        prev: string;
+        next: string;
+        prev_num: number;
+        next_num: number;
+    }
+}
 
 function Game(props: any) {
-    const [message, setMessage] = React.useState<any>()
+    const [message, setMessage] = React.useState<sendMMMM>()
     const socketRef = React.useRef<WebSocket>()
     const { roomId } = useParams();
     console.log(roomId);
