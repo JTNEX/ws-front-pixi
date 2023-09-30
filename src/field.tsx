@@ -76,7 +76,7 @@ export const Field = (props: Props) => {
         true,
         '',
     )
-    const { type } = props;
+    const { type, content } = props;
     const sessionId = "test";
     const test = {
         stage: [card, card, card, card, card],
@@ -107,7 +107,7 @@ export const Field = (props: Props) => {
     useEffect(() => {
         switch (type) {
             case "move":
-                const move = props.content;
+                const move = content;
                 const prev = move.prev;
                 const next = move.next;
                 const prev_num = move.prev_num;
@@ -172,15 +172,15 @@ export const Field = (props: Props) => {
                 break;
             case "init":
                 console.log("init");
-                console.log(props.content);
-                console.log(props.content.deck);
-                field.stage = props.content.stage ?? [];
-                field.waitingRoom = props.content.waitingRoom ?? [];
-                field.deck = props.content.deck ?? [];
-                field.hands = props.content.hands ?? [];
-                field.level = props.content.level ?? [];
-                field.stock = props.content.stock ?? [];
-                field.clock = props.content.clock ?? [];
+                console.log(content);
+                console.log(content.deck);
+                field.stage = content.stage ?? [];
+                field.waitingRoom = content.waitingRoom ?? [];
+                field.deck = content.deck ?? [];
+                field.hands = content.hands ?? [];
+                field.level = content.level ?? [];
+                field.stock = content.stock ?? [];
+                field.clock = content.clock ?? [];
                 break;
             //あとで敵フィールドもやってください
         }
