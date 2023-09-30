@@ -75,38 +75,6 @@ interface Move {
 
 export const Field = (props: any) => {
 
-    const { type } = props;
-    const sessionId = "test";
-    const test = {
-        stage: ["https://nextnex.com/ws-simu/?url=https://ws-tcg.com/wordpress/wp-content/images/today_card/20230719_sb01.png", "/images/gf_w33_t03.png", "/images/gf_w33_t04.png", "/images/gf_w33_t05.png", "/images/gf_w33_t06.png"],
-        waitingRoom: ["/images/gf_w33_t07.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
-        deck: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
-        hands: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
-        level: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
-        stock: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
-        clock: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
-        climax: "/images/gf_w33_p01.png",
-    }
-    const test2 = {
-        stage: ["/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png"],
-        waitingRoom: ["/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png"],
-        deck: ["/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png"],
-        hands: ["/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png"],
-        level: ["/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png"],
-        stock: ["/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png"],
-        clock: ["/images/20230623_cn01.png", "/images/20230623_cn01.png", "/images/20230623_cn01.png"],
-        climax: "/images/20230623_cn01.png",
-    }
-    const opponentTest = {
-        stage: ["/images/gf_w33_p01.png", "/images/gf_w33_t03.png", "/images/gf_w33_t04.png", "/images/gf_w33_t05.png", "/images/gf_w33_t06.png"],
-        waitingRoom: ["/images/gf_w33_t07.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
-        deck: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
-        hands: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
-        level: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
-        stock: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
-        clock: ["/images/gf_w33_p01.png", "/images/gf_w33_p01.png", "/images/gf_w33_p01.png"],
-        climax: "/images/gf_w33_p01.png",
-    }
     const card = new Card(
         "なんかカード",
         2,
@@ -126,6 +94,30 @@ export const Field = (props: any) => {
         true,
         '',
     )
+    const { type } = props;
+    const sessionId = "test";
+    const test = {
+        stage: [card, card, card, card, card],
+        waitingRoom: [card, card, card, card, card],
+        deck: [card, card, card, card, card],
+        hands: [card, card, card, card, card],
+        level: [card, card, card],
+        stock: [card, card, card],
+        clock: [card, card, card],
+        climax: card.imageURL,
+    }
+
+    const opponentTest = {
+        stage: [card, card, card, card, card],
+        waitingRoom: [card, card, card, card, card],
+        deck: [card, card, card, card, card],
+        hands: [card, card, card, card, card],
+        level: [card, card, card],
+        stock: [card, card, card],
+        clock: [card, card, card],
+        climax: card.imageURL,
+    }
+
     const logs: string[] = ["testです", "もう一個テストです", "さらにもう一つ"];
 
     const [field, setLogo] = React.useState(test);
@@ -138,7 +130,7 @@ export const Field = (props: any) => {
                 const next = move.next;
                 const prev_num = move.prev_num;
                 const next_num = move.next_num;
-                let tmp: string[] = [];
+                let tmp: Card[] = [];
 
                 switch (prev) {//二次元配列で素直に持つべきなのかもしれない
                     case "stage":
@@ -169,13 +161,7 @@ export const Field = (props: any) => {
                 }
                 switch (next) {
                     case "stage":
-                        console.log(`test:${tmp}`);
-                        if (field.stage[next_num] !== "") {
-                            field.waitingRoom.push(field.stage[next_num]);
-                            field.stage.splice(next_num, 1, "");
-                        }//すでに場にカードがある時場のカードを控え室に送る
                         field.stage.splice(next_num, 1, ...tmp);
-                        //ここはむげんのコーナーケースを生むのでここにロジックを描くのはおかしい
                         break;
                     case "waitingRoom":
                         field.waitingRoom.splice(next_num, 0, ...tmp);
