@@ -202,6 +202,8 @@ export const Field = (props: any) => {
                 }
                 break;
             case "init":
+                console.log("init");
+                console.log(props.content);
                 field.stage = props.content.stage;
                 field.waitingRoom = props.content.waitingRoom;
                 field.deck = props.content.deck;
@@ -210,6 +212,7 @@ export const Field = (props: any) => {
                 field.stock = props.content.stock;
                 field.clock = props.content.clock;
                 break;
+            //あとで敵フィールドもやってください
         }
 
     }, [props.content]);
