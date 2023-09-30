@@ -3,14 +3,14 @@ import { Sprite, Text, } from '@pixi/react';
 import * as PIXI from 'pixi.js';
 import React, { useEffect } from 'react';
 interface Props {
-    stage: string[];
-    waitingRoom: string[];
-    deck: string[];
-    hands: string[];
-    level: string[];
-    stock: string[];
-    clock: string[];
-    climax: string;
+    stage: any[];
+    waitingRoom: any[];
+    deck: any[];
+    hands: any[];
+    level: any[];
+    stock: any[];
+    clock: any[];
+    climax: any;
     f: any;
     player: number;
 }
@@ -41,7 +41,7 @@ export const Player = (props: Props) => {
                 anchor={{ x: 0.5, y: 0.5 }}
                 interactive={true}
                 onmouseover={() => {
-                    f(stage[0]);
+                    f(stage[0]?.imageURL);
                 }}
             />
 
@@ -54,7 +54,7 @@ export const Player = (props: Props) => {
                 anchor={{ x: 0.5, y: 0.5 }}
                 interactive={true}
                 onmouseover={() => {
-                    f(stage[1]);
+                    f(stage[1]?.imageURL);
                 }}
             />
 
@@ -66,7 +66,7 @@ export const Player = (props: Props) => {
                 anchor={{ x: 0.5, y: 0.5 }}
                 interactive={true}
                 onmouseover={() => {
-                    f(stage[2]);
+                    f(stage[2]?.imageURL);
                 }}
 
             />
@@ -78,7 +78,7 @@ export const Player = (props: Props) => {
                 anchor={{ x: 0.5, y: 0.5 }}
                 interactive={true}
                 onmouseover={() => {
-                    f(stage[3]);
+                    f(stage[3]?.imageURL);
                 }}
 
             />
@@ -90,13 +90,13 @@ export const Player = (props: Props) => {
                 anchor={{ x: 0.5, y: 0.5 }}
                 interactive={true}
                 onmouseover={() => {
-                    f(stage[4]);
+                    f(stage[4]?.imageURL);
                 }}
 
             />
             {/* 控室 クライマックスの判定を後で書きましょう*/}
             <Sprite
-                image={waitingRoom.at(-1)}
+                image={waitingRoom.at(-1)?.imageURL}
                 scale={{ x: 0.25, y: 0.25 }}
                 x={631}
                 y={320}
@@ -169,7 +169,7 @@ export const Player = (props: Props) => {
                         anchor={{ x: 0.5, y: 0.5 }}
                         interactive={true}
                         onmouseover={() => {
-                            f(hand);
+                            f(hand?.imageURL);
                         }}
 
                     />)
@@ -202,7 +202,7 @@ export const Player = (props: Props) => {
 
             {/* 思い出 */}
             <Sprite
-                image={stage[0]}
+                image={stage[0]?.imageURL}
                 scale={{ x: 0.25, y: 0.25 }}
                 x={80}
                 y={185}
@@ -262,7 +262,7 @@ export const Player = (props: Props) => {
             {
                 level.map((level, index) => {
                     return (<Sprite
-                        image={level}
+                        image={level?.imageURL}
                         scale={{ x: 0.25, y: 0.25 }}
                         x={842}
                         y={455 - 30 * index}
@@ -270,7 +270,7 @@ export const Player = (props: Props) => {
                         anchor={{ x: 0.5, y: 0.5 }}
                         interactive={true}
                         onmouseover={() => {
-                            f(level);
+                            f(level?.imageURL);
                         }}
 
                     />)
@@ -302,7 +302,7 @@ export const Player = (props: Props) => {
             {
                 clock.map((clock, index) => {
                     return (<Sprite
-                        image={clock}
+                        image={clock?.imageURL}
                         scale={{ x: 0.25, y: 0.25 }}
                         x={970 + 20 * index}
                         y={415}
