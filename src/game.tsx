@@ -24,12 +24,12 @@ interface content {
 
 
 }
-interface Props {
+interface Message {
     type: string;
     content: content;
 }
-function Game(props: Props) {
-    const [message, setMessage] = React.useState<Props>()
+function Game() {
+    const [message, setMessage] = React.useState<Message>()
     const socketRef = React.useRef<WebSocket>()
     const { roomId } = useParams();
     console.log(roomId);
