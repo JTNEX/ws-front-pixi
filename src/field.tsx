@@ -204,6 +204,7 @@ export const Field = (props: any) => {
             case "init":
                 console.log("init");
                 console.log(props.content);
+                console.log(props.content.deck);
                 field.stage = props.content.stage;
                 field.waitingRoom = props.content.waitingRoom;
                 field.deck = props.content.deck;
