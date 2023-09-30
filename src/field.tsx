@@ -197,7 +197,7 @@ export const Field = (props: Props) => {
                 />
 
                 <Container x={400} y={330}>
-                    {/* <Player player={1} climax={field.climax} stage={field.stage} waitingRoom={field.waitingRoom} deck={field.deck} hands={field.hands} level={field.level} stock={field.stock} clock={field.clock} f={setDetail} /> */}
+                    <Player player={1} climax={field.climax} stage={field.stage} waitingRoom={field.waitingRoom} deck={field.deck} hands={field.hands} level={field.level} stock={field.stock} clock={field.clock} f={setDetail} />
                 </Container>
                 <Container x={1150} y={550} rotation={Math.PI}>
                     {/* <Player climax={opponentField.climax} stage={opponentField.stage} waitingRoom={opponentField.waitingRoom} deck={opponentField.deck} hands={opponentField.hands} level={opponentField.level} stock={opponentField.stock} clock={opponentField.clock} player={2} f={setDetail} /> */}
