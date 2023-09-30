@@ -1,20 +1,35 @@
 import React from 'react';
-
 import './App.css';
 import { Field } from './field';
 import { useParams } from 'react-router-dom';
-interface sendMMMM {
-    type: string;
-    content: {
-        prev: string;
-        next: string;
-        prev_num: number;
-        next_num: number;
-    }
-}
+import { Card } from './card';
+interface content {
+    stage?: Card[];
+    waitingRoom?: Card[];
+    deck?: Card[];
+    hands?: Card[];
+    level?: Card[];
+    stock?: Card[];
+    clock?: Card[];
+    climax?: Card;
+    prev?: string;
+    next?: string;
+    prev_num?: number;
+    next_num?: number;
+    session?: string;
+    user?: string;
+    sessionId?: string;
+    userId?: string;
 
-function Game(props: any) {
-    const [message, setMessage] = React.useState<sendMMMM>()
+
+
+}
+interface Props {
+    type: string;
+    content: content;
+}
+function Game(props: object) {
+    const [message, setMessage] = React.useState<Props>()
     const socketRef = React.useRef<WebSocket>()
     const { roomId } = useParams();
     console.log(roomId);
@@ -39,7 +54,6 @@ function Game(props: any) {
 
         // #2.メッセージ受信時のイベントハンドラを設定
         const onMessage = (event: MessageEvent<string>) => {
-
             setMessage(JSON.parse(event.data))
         }
         websocket.addEventListener('message', onMessage)
