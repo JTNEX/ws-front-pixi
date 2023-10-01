@@ -36,7 +36,7 @@ export const Player = (props: Props) => {
 
             {/*  舞台 */}
             <Sprite
-                image={stage[0].imageURL}
+                image={stage[0]?.imageURL ?? "images/empty.png"}
                 scale={{ x: 0.25, y: 0.25 }}
                 x={250}
                 y={180}
@@ -47,9 +47,9 @@ export const Player = (props: Props) => {
                 }}
             />
 
-            {/* 
+
             <Sprite
-                image={stage[1]}
+                image={stage[1]?.imageURL ?? "images/empty.png"}
                 scale={{ x: 0.25, y: 0.25 }}
                 x={375}
                 y={180}
@@ -61,7 +61,7 @@ export const Player = (props: Props) => {
             />
 
             <Sprite
-                image={stage[2]}
+                image={stage[2]?.imageURL ?? "images/empty.png"}
                 scale={{ x: 0.25, y: 0.25 }}
                 x={500}
                 y={180}
@@ -73,7 +73,7 @@ export const Player = (props: Props) => {
 
             />
             <Sprite
-                image={stage[3]}
+                image={stage[3]?.imageURL ?? "images/empty.png"}
                 scale={{ x: 0.25, y: 0.25 }}
                 x={312}
                 y={320}
@@ -85,7 +85,7 @@ export const Player = (props: Props) => {
 
             />
             <Sprite
-                image={stage[4]}
+                image={stage[4]?.imageURL ?? "images/empty.png"}
                 scale={{ x: 0.25, y: 0.25 }}
                 x={440}
                 y={320}
@@ -95,15 +95,15 @@ export const Player = (props: Props) => {
                     f(stage[4]?.imageURL);
                 }}
 
-            />*/}
+            />
             {/* 控室 クライマックスの判定を後で書きましょう*/}
-            {/* <Sprite
-                image={waitingRoom.at(-1)?.imageURL}
+            <Sprite
+                image={waitingRoom.at(-1)?.imageURL ?? "images/empty.png"}
                 scale={{ x: 0.25, y: 0.25 }}
                 x={631}
                 y={320}
                 anchor={{ x: 0.5, y: 0.5 }}
-            /> */}
+            />
 
             {/* <Text
                 text={waitingRoom.length.toString() + "(" + waitingRoom.length.toString() + ")"}
