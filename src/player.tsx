@@ -27,7 +27,7 @@ export const Player = (props: Props) => {
     const { player } = props
     console.log("player");
     console.log(props);
-    console.log(deck[0]);
+    console.log(deck[0].imageURL);
     return (
 
         <>
