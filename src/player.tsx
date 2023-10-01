@@ -2,11 +2,12 @@
 import { Sprite, Text, } from '@pixi/react';
 import * as PIXI from 'pixi.js';
 import React, { useEffect } from 'react';
+import { Card } from './card';
 interface Props {
-    stage: any[];
-    waitingRoom: any[];
-    deck: any[];
-    hands: any[];
+    stage: Card[];
+    waitingRoom: Card[];
+    deck: Card[];
+    hands: Card[];
     level: any[];
     stock: any[];
     clock: any[];
@@ -35,7 +36,7 @@ export const Player = (props: Props) => {
 
             {/*  舞台 */}
             <Sprite
-                image={stage[0]}
+                image={stage[0].imageURL}
                 scale={{ x: 0.25, y: 0.25 }}
                 x={250}
                 y={180}
