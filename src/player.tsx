@@ -94,17 +94,17 @@ export const Player = (props: Props) => {
                     f(stage[4]?.imageURL);
                 }}
 
-            />
+            />*/}
             {/* 控室 クライマックスの判定を後で書きましょう*/}
-            <Sprite
+            {/* <Sprite
                 image={waitingRoom.at(-1)?.imageURL}
                 scale={{ x: 0.25, y: 0.25 }}
                 x={631}
                 y={320}
                 anchor={{ x: 0.5, y: 0.5 }}
-            />
+            /> */}
 
-            <Text
+            {/* <Text
                 text={waitingRoom.length.toString() + "(" + waitingRoom.length.toString() + ")"}
                 x={585}
                 y={320}
@@ -124,18 +124,18 @@ export const Player = (props: Props) => {
                 }
 
 
-            />
+            /> */}
 
             {/* 山札 */}
-            <Sprite
+            {/* <Sprite
                 image={deck.at(0) ? "/images/back.png" : "/images/empty.png"}
                 scale={{ x: 0.25, y: 0.25 }}
                 x={631}
                 y={180}
                 anchor={{ x: 0.5, y: 0.5 }}
 
-            />
-            <Text
+            /> */}
+            {/* <Text
                 text={deck.length.toString()}
                 x={615}
                 y={180}
@@ -158,9 +158,9 @@ export const Player = (props: Props) => {
                 }
 
 
-            />
+            /> */}
             {/* 手札 */}
-            {
+            {/* {
                 hands.map((hand, index) => {
                     return (<Sprite
                         image={player === 1 ? hand : "/images/back.png"}
@@ -175,8 +175,8 @@ export const Player = (props: Props) => {
 
                     />)
                 })
-            }
-            <Text
+            } */}
+            {/* <Text
                 text={hands.length.toString()}
                 x={200}
                 y={500}
@@ -199,19 +199,19 @@ export const Player = (props: Props) => {
                 }
 
 
-            />
+            /> */}
 
             {/* 思い出 */}
-            <Sprite
+            {/* <Sprite
                 image={stage[0]?.imageURL}
                 scale={{ x: 0.25, y: 0.25 }}
                 x={80}
                 y={185}
                 rotation={Math.PI / 2}
                 anchor={{ x: 0.5, y: 0.5 }}
-            />
+            /> */}
             {/* クライマックス */}
-            <Sprite
+            {/* <Sprite
                 image={climax}
                 scale={{ x: 0.25, y: 0.25 }}
                 x={125}
@@ -221,10 +221,10 @@ export const Player = (props: Props) => {
                 onmouseover={() => {
                     f(climax);
                 }}
-            />
+            /> */}
 
             {/* ストック */}
-            {
+            {/* {
                 stock.map((stock, index) => {
                     return (
                         <Sprite
@@ -236,8 +236,8 @@ export const Player = (props: Props) => {
                             anchor={{ x: 0.5, y: 0.5 }}
                         />)
                 })
-            }
-            <Text
+            } */}
+            {/* <Text
                 text={stock.length.toString()}
                 x={-45}
                 y={290 + 10 * stock.length}
@@ -258,9 +258,9 @@ export const Player = (props: Props) => {
                 }
 
 
-            />
+            /> */}
             {/* レべル */}
-            {
+            {/* {
                 level.map((level, index) => {
                     return (<Sprite
                         image={level?.imageURL}
@@ -276,8 +276,8 @@ export const Player = (props: Props) => {
 
                     />)
                 })
-            }
-            <Text
+            } */}
+            {/* <Text
                 text={level.length.toString()}
                 x={825}
                 y={455 - 30 * level.length}
@@ -298,9 +298,9 @@ export const Player = (props: Props) => {
                 }
 
 
-            />
+            /> */}
             {/* クロック */}
-            {
+            {/* {
                 clock.map((clock, index) => {
                     return (<Sprite
                         image={clock?.imageURL}
@@ -313,8 +313,8 @@ export const Player = (props: Props) => {
                         }}
                     />)
                 })
-            }
-            <Text
+            } */}
+            {/* <Text
                 text={clock.length.toString()}
                 x={945 + 20 * clock.length}
                 y={380}
