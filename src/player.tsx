@@ -45,7 +45,7 @@ export const Player = (props: Props) => {
                 }}
             />
 
-
+            {/* 
             <Sprite
                 image={stage[1]}
                 scale={{ x: 0.25, y: 0.25 }}
@@ -334,7 +334,7 @@ export const Player = (props: Props) => {
                 }
 
 
-            />
+            /> */}
 
 
 
