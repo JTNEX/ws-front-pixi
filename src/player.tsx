@@ -43,7 +43,7 @@ export const Player = (props: Props) => {
                 anchor={{ x: 0.5, y: 0.5 }}
                 interactive={true}
                 onmouseover={() => {
-                    f(stage[0]?.imageURL);
+                    f(stage[0]?.imageURL ?? "images/empty.png");
                 }}
             />
 
@@ -56,7 +56,7 @@ export const Player = (props: Props) => {
                 anchor={{ x: 0.5, y: 0.5 }}
                 interactive={true}
                 onmouseover={() => {
-                    f(stage[1]?.imageURL);
+                    f(stage[1]?.imageURL ?? "images/empty.png");
                 }}
             />
 
@@ -68,7 +68,7 @@ export const Player = (props: Props) => {
                 anchor={{ x: 0.5, y: 0.5 }}
                 interactive={true}
                 onmouseover={() => {
-                    f(stage[2]?.imageURL);
+                    f(stage[2]?.imageURL ?? "images/empty.png");
                 }}
 
             />
@@ -80,7 +80,7 @@ export const Player = (props: Props) => {
                 anchor={{ x: 0.5, y: 0.5 }}
                 interactive={true}
                 onmouseover={() => {
-                    f(stage[3]?.imageURL);
+                    f(stage[3]?.imageURL ?? "images/empty.png");
                 }}
 
             />
@@ -92,7 +92,7 @@ export const Player = (props: Props) => {
                 anchor={{ x: 0.5, y: 0.5 }}
                 interactive={true}
                 onmouseover={() => {
-                    f(stage[4]?.imageURL);
+                    f(stage[4]?.imageURL ?? "images/empty.png");
                 }}
 
             />
@@ -128,15 +128,15 @@ export const Player = (props: Props) => {
             /> */}
 
             {/* 山札 */}
-            {/* <Sprite
+            <Sprite
                 image={deck.at(0) ? "/images/back.png" : "/images/empty.png"}
                 scale={{ x: 0.25, y: 0.25 }}
                 x={631}
                 y={180}
                 anchor={{ x: 0.5, y: 0.5 }}
 
-            /> */}
-            {/* <Text
+            />
+            <Text
                 text={deck.length.toString()}
                 x={615}
                 y={180}
@@ -159,7 +159,7 @@ export const Player = (props: Props) => {
                 }
 
 
-            /> */}
+            />
             {/* 手札 */}
             {/* {
                 hands.map((hand, index) => {
