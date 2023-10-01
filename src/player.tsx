@@ -25,15 +25,16 @@ export const Player = (props: Props) => {
     const { climax } = props;
     const { f } = props;
     const { player } = props
-
-
+    console.log("player");
+    console.log(props);
+    console.log(deck);
     return (
 
         <>
 
 
             {/*  舞台 */}
-            <Sprite
+            {/* <Sprite
                 image={stage[0]}
                 scale={{ x: 0.25, y: 0.25 }}
                 x={250}
@@ -43,7 +44,7 @@ export const Player = (props: Props) => {
                 onmouseover={() => {
                     f(stage[0]?.imageURL);
                 }}
-            />
+            /> */}
 
             {/* 
             <Sprite
