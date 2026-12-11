@@ -1,96 +1,108 @@
 # ws-front-pixi / ws-simu リアーキテクチャ計画
 
-> 状態: ドラフト v1（Grilling 前）
+> 状態: **v2（Grilling ラウンド 1〜2 反映済み）**。Grilling ログは末尾。
 
 ## 1. 現状診断
 
 ### ベースライン（2026-12-11 計測）
-- `CI=true npm run build` → **失敗**（未使用 import 等の lint 警告がエラー扱い）
-- `npm test` → **失敗**（`App.test.tsx` が Router なしで描画し、CRA 雛形の "learn react" を探している。テスト 0 件）
-- バックエンド `api.ws-simu.top` は消失済み（ws-simu/readme.md）。フロントは現状どこにも繋がらない。
+- `CI=true npm run build` → **失敗**（未使用 import 等の lint 警告がエラー扱い。B9 のファイルを消すだけでは通らない）
+- `npm test` → **失敗**。最初の原因は Jest が axios 1.x の ESM を解釈できないこと（`room.tsx:2` で SyntaxError）。次の原因は Router なしの描画と、CRA 雛形の "learn react" 検証。
+- バックエンド `api.ws-simu.top` は消失済み（ws-simu/readme.md）。元のワイヤ形式は復元できない（`game.tsx:51` と `:63` で session の形すら食い違う）。
 
-### 結合の問題（どこが何を知りすぎているか）
-
+### 結合の問題
 | # | 場所 | 問題 |
 |---|------|------|
-| C1 | `game.tsx:47-92` | 画面コンポーネントが WebSocket を直接生成し、URL をハードコードし、JSON を **文字列連結** で組み立てている。プロトコル・通信・UI が一体。 |
-| C2 | `field.tsx:107-188` | 盤面のドメインロジック（カード移動）が描画コンポーネントの `useEffect` 内にある。ゾーンごとに switch を手書き。 |
-| C3 | `game.tsx:6-26` / `field.tsx:10-27` | メッセージ型 `content` が二重定義。型はすべて optional で、`init` と `move` が一つの型に混在。 |
-| C4 | `room.tsx:6`, `roomtable.tsx:20`, `login.tsx:10`, `game.tsx:47` | API ベース URL が 4 箇所にハードコード。環境切替不可。 |
-| C5 | `roomtable.tsx:103-110` | 表示コンポーネントが axios で入室 API を直接叩く。 |
-| C6 | `player.tsx` | 座標を持った `<Sprite>` をコピペで列挙。レイアウト（データ）と描画（コード）が未分離。`f: any` でコールバック型なし。 |
-| C7 | `card.ts` | 17 個の位置引数コンストラクタ、全フィールド optional。ワイヤ上の JSON と一致する保証なし。 |
+| C1 | `game.tsx:47-92` | 画面が WebSocket を直接生成し、URL をハードコードし、JSON を文字列連結で組み立てている |
+| C2 | `field.tsx:107-188` | 移動ロジックが描画コンポーネントの `useEffect` 内にあり、ゾーンごとの switch を手書きしている |
+| C3 | `game.tsx:6-26` / `field.tsx:10-27` | メッセージ型を二重定義。全項目 optional で、init と move が一つの型に混在 |
+| C4 | `room.tsx:6`, `roomtable.tsx:20`, `login.tsx:10`, `game.tsx:47` | API の URL を 4 箇所にハードコード |
+| C5 | `roomtable.tsx:103-110` | 表示コンポーネントが axios を直接叩く |
+| C6 | `player.tsx` | 座標付き `<Sprite>` のコピペ。レイアウトと描画が未分離。`f: any` |
+| C7 | `card.ts` | 17 個の位置引数、全項目 optional、インスタンスの識別子なし |
 
 ### 正しさのバグ
 | # | 場所 | バグ |
 |---|------|------|
-| B1 | `field.tsx:120-183` | state を `splice` / 代入で **破壊的変更**。`setState` を呼ばないので再描画されない。 |
-| B2 | `game.tsx:63` | `session` はオブジェクトなので leave メッセージに `"[object Object]"` が入る。user は `"test"` 固定。 |
-| B3 | `roomtable.tsx:104` | `withCredentials` を **リクエストボディ** に入れている（axios の config ではない）。Cookie が送られない。 |
-| B4 | `roomtable.tsx:92,94` | 描画中に `row.roomId` を書き換え。`key={row.player1}` は undefined/重複しうる。 |
-| B5 | `roomtable.tsx:103` | `<Link>` 遷移と入室 POST が競合（POST 完了前に遷移）。 |
-| B6 | `room.tsx:9` | `useState(Object)` で `user` が常に truthy。ガード無効。 |
-| B7 | `player.tsx:247` | `deck[0].imageURL` を console.log → 山札が空だとクラッシュ。 |
-| B8 | `field.tsx:140,167` | `"public"` が deck にマップされている（意図不明）。stage だけ置換、他は挿入と挙動が不統一。 |
-| B9 | `session.tsx`, `mycomponent.tsx` | レンダー中に `setState` → 無限ループ。未使用。 |
-| B10 | `roomtable.tsx:106` vs `header.tsx` | ユーザー ID が `user.id` と `user.userId` で不一致。 |
+| B1 | `field.tsx:120-183`, `game.tsx:78` | effect 内で state を破壊的に変更しているため、反映が次の無関係な再描画まで 1 拍遅れる。`content={... : {}}` が毎レンダー新しいオブジェクトを作り、effect が毎回発火する |
+| B2 | `game.tsx:63` | leave に `"[object Object]"` が入る。user は `"test"` 固定 |
+| B3 | `roomtable.tsx:104` | `withCredentials` をリクエストボディに入れている。Cookie が送られない |
+| B4 | `roomtable.tsx:92,94` | 描画中に `row.roomId` を書き換えている。`key={row.player1}` は undefined や重複になりうる |
+| B5 | `roomtable.tsx:103` | `<Link>` による遷移と入室 POST が競合する |
+| B6/B12 | `room.tsx:9-10` | `useState(Object)` は lazy initializer として扱われ `{}` になるので、ガードが効かない。`useState([Object])` は Object コンストラクタを 1 行として描画し、`Object.roomId` というグローバルを書き換える |
+| B7 | `player.tsx:31` | `deck[0].imageURL` の log で、山札が空だとクラッシュ |
+| B8 | `field.tsx:140,147,167` | stage への移動が `splice(n,1,..)` で **元のカードを消滅させる**。`public` が deck に混ざる |
+| B9 | `session.tsx`, `mycomponent.tsx` | レンダー中に setState していて無限ループ。どちらも未使用 |
+| B10 | `room.tsx:28` vs `roomtable.tsx:106` | ユーザー ID が `userId` と `id` で不一致 |
+| B11 | `game.tsx:63` | StrictMode では mount→cleanup が即座に走り、CONNECTING 中の socket に send して InvalidStateError になる |
+| B13 | `roomtable.tsx:11`, `log.tsx:4` 他 | 本番バンドルに `typescript` と `@testing-library/react` を import している |
+| B14 | `field.tsx:60-88` | 全スロットが同じ Card インスタンスで、カードを識別できない |
+| B15 | `field.tsx:177-183`, `:13` vs `:43` | init が climax を無視している。`hands` と `hand` の命名が不統一 |
 
 ### ws-simu（画像プロキシ）
 | # | 問題 |
 |---|------|
-| S1 | `$_GET['url']` を無検証で `exif_imagetype` / `imagecreatefrom*` に渡す → **SSRF** と `file://`/`php://` ラッパー経由の **ローカルファイル読み取り**。 |
-| S2 | JPEG/PNG 以外で `$image` 未定義のまま処理続行。 |
-| S3 | 取得・判定・リサイズ・回転・出力が 1 関数。同じ URL を最大 4 回取得（`exif_imagetype` × 4）。 |
+| S1 | `$_GET['url']` を無検証で使っている → SSRF と、`file://`/`php://` 経由のローカルファイル読み取り |
+| S2 | JPEG/PNG 以外で `$image` が未定義のまま進む |
+| S3 | 同じ URL を最大 4 回取得している。サイズとタイムアウトの上限がない。リダイレクトを追従してしまう。解凍爆弾を防げない |
+| S4 | `index.php:31` が回転の判定に元画像ではなく目標サイズを使っている（横長画像が歪む）。ACAO を固定している |
+| S5 | フロントからの呼び出し元が **ない**（画像はすべて `public/images`） |
 
 ### ゴミ
-- `test.txt`（1.1MB の YouTube HTML）、`public/images/background.png:Zone.Identifier`、雛形 `logo.svg`。
+`test.txt`（1.1MB の YouTube HTML）、`public/images/background.png:Zone.Identifier`、`logo.svg`、`session.tsx`、`mycomponent.tsx`
 
-## 2. 目標アーキテクチャ
-
-依存は常に内向き: `ui → application → domain`、`infrastructure → application(ports) / domain`。
-配線は composition root だけが行う。
+## 2. 目標アーキテクチャ（3 層）
 
 ```
 src/
-  domain/                 # 純 TS。React / Pixi / axios / WebSocket を import しない
-    card.ts               # Card 型（readonly、ワイヤ形状と一致）
-    board.ts              # ZoneId, Board, 純粋関数 applyMove / emptyBoard
-    protocol.ts           # ClientMessage / ServerMessage 判別共用体 + parseServerMessage（検証）
-  application/
-    ports.ts              # GameGateway, RoomApi, AuthApi インターフェース
-    gameReducer.ts        # GameState と reducer（ServerMessage → 状態遷移）
-  infrastructure/
-    config.ts             # REACT_APP_API_BASE_URL / REACT_APP_WS_URL
-    ws/WebSocketGameGateway.ts
-    local/LocalGameGateway.ts   # バックエンド無しで動くインメモリ実装（開発・テスト・ソロ回し）
+  core/          # 純 TS。React / Pixi / axios / WebSocket / adapters / ui を import しない
+    result.ts    # Result<T,E>
+    card.ts      # Card（readonly、instanceId を持つ）
+    board.ts     # Seat, ZoneId, PlayerBoard, Board, Move, applyMove（唯一の移動ロジック）
+    protocol.ts  # ClientMessage / ServerMessage の判別共用体 + parseServerMessage（境界での検証）
+    gameReducer.ts  # GameState と reducer（ServerMessage・接続状態 → 状態）
+    ports.ts     # GameGateway, RoomApi（型のみ）
+  adapters/      # core にだけ依存する
+    config.ts
+    local/       # LocalGameGateway, LocalRoomApi, sampleDeck（バックエンド無しで動く既定実装）
+    ws/WebSocketGameGateway.ts   # socket factory を注入可能
     http/HttpRoomApi.ts
-  ui/
-    hooks/useGame.ts, useRooms.ts
-    pages/LoginPage, RoomPage, GamePage
-    components/Header, RoomTable
-    board/                # Pixi
-      layout.ts           # ゾーン → 座標のデータ定義
-      BoardStage.tsx, PlayerBoard.tsx, CardSprite.tsx, CardDetail.tsx, LogPanel.tsx
-  app/
-    services.tsx          # React Context による DI（gateway / api を注入）
-    App.tsx
+  ui/            # core に依存する。adapters を知るのは services.tsx（composition root）だけ
+    services.tsx, App.tsx
+    hooks/       # useGame, useRooms
+    pages/       # LoginPage, RoomPage, GamePage
+    components/  # Header, RoomTable, MoveControls
+    board/       # layout.ts（データ）, BoardStage, PlayerArea, CardSprite, CardDetail, LogPanel
 ```
 
-境界の強制: ESLint `no-restricted-imports` を `src/domain/**` に設定し、react / pixi / axios の import を禁止する。
+### 主要な決定
+- **D1 移動ロジックは一つ**: `applyMove(board, move): Result<Board, MoveError>` だけが移動ロジックを持つ。LocalGameGateway は権威側の Board を持ち、`applyMove` が成功したときだけ `moved` を配信し、失敗時は送信元へ `error` を返す。reducer は受信した `moved` に同じ `applyMove` を適用する。失敗した場合は **board の参照を変えず**、ログに 1 行追加する。Local が import してよいのは `core/*` だけ。
+- **D2 盤面の形**: `Board = Record<Seat, PlayerBoard>`。`PlayerBoard = { piles: Record<PileZone, Card[]>, stage: (Card|null)[5], climax: Card|null }`。`Move = { seat, from: {zone,index}, to: {zone,index} }`。
+- **D3 挙動変更（明示）**: stage と climax は固定スロット。**埋まっているスロットへの移動は拒否**する（入れ替えは後で足せる）。`public` は独立したゾーン `resolution`（解決領域）にする。範囲外の index と空の移動元はエラーにする（黙って空振りしない）。
+- **D4 プロトコル**: 元のサーバとの互換は目標にしない。`core/protocol.ts` を唯一の正とする。WS 実装はそれを話す薄い層にとどめる。
+- **D5 既定はローカル**: `REACT_APP_API_BASE_URL` / `REACT_APP_WS_URL` が未設定なら Local 実装を配線する。どちらか一方が未設定なら、その側だけ Local にする。
+- **D6 境界の強制**: package.json の `eslintConfig.overrides` で、`src/core/**` について `react*`, `@pixi/*`, `pixi.js`, `axios`, `**/adapters/**`, `**/ui/**` の import を禁止する。`src/adapters/**` については `**/ui/**`, `react*`, `@pixi/*`, `pixi.js` を禁止する。
 
-## 3. フェーズ計画（各フェーズ終了時に build・test・型検査が通る）
+## 3. フェーズ計画（各フェーズ終了時に `CI=true build` と `test` が通る）
 
 | Phase | 内容 | 完了条件 |
 |-------|------|----------|
-| P0 | 安全網: ゴミ削除、未使用ファイル削除(B9)、壊れたテストを修正 | `CI=true build` と `test` が通る |
-| P1 | ドメイン抽出: `card.ts` / `board.ts` / `protocol.ts`。不変な `applyMove`（B1, B8 を解消） | ドメイン単体テスト |
-| P2 | ポート & アダプタ: `GameGateway`、WebSocket 実装、Local 実装、`config.ts`（C1, C4, B2） | gateway 契約テスト |
-| P3 | UI 分解: `useGame` フック、レイアウトのデータ化、Pixi コンポーネント分割（C2, C6, B7） | build 通過、GamePage が Local で描画 |
-| P4 | ルーム画面: `RoomApi` 経由、B3〜B6, B10 を修正 | RoomTable のテスト |
-| P5 | ws-simu: URL 検証（http/https のみ、ホスト許可リスト）、1 回取得、関数分割（S1〜S3） | `php -l` と許可/拒否のスモークテスト |
+| P0 | ゴミと未使用ファイルを削除。jest に `moduleNameMapper: ^axios$ → axios/dist/node/axios.cjs` を設定。App.test を MemoryRouter で書き直す | test が通る（**実施時の逸脱**: 旧ファイルは P3 で置き換えるため、lint 修正は P3 に寄せた。build が green になるのは P3 から） |
+| P1 | core: result / card / board / protocol / gameReducer / ports | 単体テスト（不正な move で board の参照が変わらないことを含む） |
+| P2 | adapters: config、Local、WS（Fake socket で送信 JSON と受信 parse、CONNECTING 中に close しても送信しないこと(B11)を検証）、Http（B3） | adapter テスト |
+| P3/P4 | ui: services の DI、useGame / useRooms、ページ、Pixi 分割、RoomTable（B4〜B6, B10 は await してから遷移）。旧ファイルを削除。境界 lint を有効化 | `renderHook(useGame)` + Local で move を流して state を検証。RoomTable のテスト。`@pixi/react` を jest.mock |
+| P5 | ws-simu: 既定は全拒否。`config.php` で ALLOWED_HOSTS / ALLOWED_ORIGIN を設定。https のみ、手動リダイレクト最大 3 回（各ホップを再検証）、private/reserved IP の拒否と `CURLOPT_RESOLVE` によるピン留め、5 秒・5MB の上限、`getimagesizefromstring` で 4096² 以下、元画像の縦横で回転を判定。`validateUrl` を純関数にして CLI テスト | `php -l` + CLI テスト |
 
 ## 4. やらないこと
-- CRA → Vite 移行（別タスク。今回は依存構成を変えない）
-- バックエンド再実装（ポートを切って Local 実装で代替するところまで）
-- ゲームルール（フェーズ・ターン進行）の実装
-- 相手フィールドの描画完成（ただし 2 プレイヤーを表現できる型にする）
+- CRA → Vite 移行、バックエンドの再実装、ゲームルール（フェーズやターン進行）
+- 元サーバのワイヤ互換（D4）
+- 相手フィールドの操作 UI（型と描画は 2 席に対応させる）
+
+## 5. 未決事項（推奨で仮決定済み。人間の確認待ち）
+1. stage の埋まったスロットへの移動 → **拒否**で実装（入れ替えにしたい場合は `applyMove` の一箇所を変えるだけ）
+2. 画像プロキシ → **全拒否の既定で残す**。画像ホストが決まったら `config.php` に追記する。削除でもよい。
+3. 本番 PHP に curl / gd 拡張が入っているか（デプロイ先の確認が必要）
+
+## Grilling ログ
+- **R1**（独立したサブエージェント、16 問）: 計画修正 14 件、未決 2 件。主な修正: 5 層→3 層、applyMove を唯一の移動ロジックにする、B1/B7/B10 の診断を訂正、B11〜B15 を追加、テスト失敗の原因（axios ESM）を特定、Pixi は jsdom で描画できないので完了条件を hook テストに変更、プロキシの redirect・サイズ・IP ピン留め。
+- **R2**（R1 の修正自体を詰問、7 問）: 修正 2 件（不正な move のテスト、Board/Move に Seat を追加）。未決 1 件（本番の PHP 拡張）。
+- **R3**: 新しい修正なし → 収束。
