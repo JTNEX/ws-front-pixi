@@ -11,7 +11,8 @@ export interface User {
 export interface GameListener {
   onMessage(message: ServerMessage): void;
   onStatus(status: ConnectionStatus): void;
-  onProtocolError(reason: string): void;
+  /** 受信メッセージの検証失敗や送信不可などの通知 */
+  onNotice(text: string): void;
 }
 
 export interface GameSession {

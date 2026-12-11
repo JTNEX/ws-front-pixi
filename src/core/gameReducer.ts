@@ -13,7 +13,8 @@ export interface GameState {
 export type GameEvent =
   | { readonly type: 'server'; readonly message: ServerMessage }
   | { readonly type: 'status'; readonly status: ConnectionStatus }
-  | { readonly type: 'protocol-error'; readonly reason: string };
+  /** 通信層からの通知（受信エラー・送信不可など）。ログに残すだけ。 */
+  | { readonly type: 'notice'; readonly text: string };
 
 export const initialGameState: GameState = { status: 'connecting', board: null, log: [] };
 
@@ -24,8 +25,8 @@ export function gameReducer(state: GameState, event: GameEvent): GameState {
   switch (event.type) {
     case 'status':
       return state.status === event.status ? state : { ...state, status: event.status };
-    case 'protocol-error':
-      return appendLog(state, `受信エラー: ${event.reason}`);
+    case 'notice':
+      return appendLog(state, event.text);
     case 'server': {
       const m = event.message;
       switch (m.type) {
