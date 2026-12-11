@@ -46,12 +46,12 @@ export class WebSocketGameGateway implements GameGateway {
     };
 
     return {
-      sendMove: (move) => {
+      sendAction: (action) => {
         if (closed || socket.readyState !== OPEN) {
-          listener.onNotice('未接続のため移動を送信できませんでした');
+          listener.onNotice('未接続のため操作を送信できませんでした');
           return;
         }
-        send({ type: 'move', roomId, move });
+        send({ type: 'action', roomId, action });
       },
       close: () => {
         if (closed) return;

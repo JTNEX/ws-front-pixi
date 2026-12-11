@@ -1,4 +1,4 @@
-import { applyMove, describeMoveError, type Board } from '../../core/board';
+import { actionSeat, applyAction, describeActionError, type Board } from '../../core/board';
 import type { ConnectParams, GameGateway, GameListener, GameSession } from '../../core/ports';
 import { sampleBoard } from './sampleDeck';
 
@@ -38,19 +38,20 @@ export class LocalGameGateway implements GameGateway {
     }, [listener]);
 
     return {
-      sendMove: (move) => {
+      sendAction: (action) => {
         if (closed) return;
-        if (move.seat !== seat) {
-          deliver((l) => l.onMessage({ type: 'error', message: `P${move.seat} を操作する権限がありません` }), [listener]);
+        const target = actionSeat(action);
+        if (target !== seat) {
+          deliver((l) => l.onMessage({ type: 'error', message: `P${target} を操作する権限がありません` }), [listener]);
           return;
         }
-        const r = applyMove(room.board, move);
+        const r = applyAction(room.board, action);
         if (!r.ok) {
-          deliver((l) => l.onMessage({ type: 'error', message: describeMoveError(r.error) }), [listener]);
+          deliver((l) => l.onMessage({ type: 'error', message: describeActionError(r.error) }), [listener]);
           return;
         }
         room.board = r.value;
-        deliver((l) => l.onMessage({ type: 'moved', move }), Array.from(room.listeners));
+        deliver((l) => l.onMessage({ type: 'applied', action }), Array.from(room.listeners));
       },
       close: () => {
         if (closed) return;

@@ -3,10 +3,13 @@ import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { LocalGameGateway } from '../adapters/local/LocalGameGateway';
 import { LocalRoomApi } from '../adapters/local/LocalRoomApi';
+import { emptyPlayerBoard, type PlayerBoard } from '../core/board';
 import type { RoomApi } from '../core/ports';
+import { makeCard } from '../testing/fixtures';
 import { App } from './App';
 import { MoveControls } from './components/MoveControls';
 import { RoomTable } from './components/RoomTable';
+import { StageControls } from './components/StageControls';
 import { useGame } from './hooks/useGame';
 import { parseSeat } from './pages/GamePage';
 import { ServicesProvider, type Services } from './services';
@@ -77,10 +80,10 @@ describe('useGame（Local gateway 経由）', () => {
     await waitFor(() => expect(result.current.state.status).toBe('open'));
     expect(result.current.state.board?.[0].piles.deck).toHaveLength(20);
 
-    act(() => result.current.move({ seat: 0, from: { zone: 'deck', index: 0 }, to: { zone: 'hand', index: 0 } }));
+    act(() => result.current.perform({ type: 'move', move: { seat: 0, from: { zone: 'deck', index: 0 }, to: { zone: 'hand', index: 0 } } }));
     await waitFor(() => expect(result.current.state.board?.[0].piles.hand).toHaveLength(1));
 
-    act(() => result.current.move({ seat: 0, from: { zone: 'hand', index: 5 }, to: { zone: 'deck', index: 0 } }));
+    act(() => result.current.perform({ type: 'move', move: { seat: 0, from: { zone: 'hand', index: 5 }, to: { zone: 'deck', index: 0 } } }));
     await waitFor(() => expect(result.current.state.log.at(-1)).toMatch(/範囲外/));
     unmount();
   });
@@ -105,4 +108,37 @@ test.each([
   ['observer', null],
 ])('parseSeat(%p) = %p', (raw, expected) => {
   expect(parseSeat(raw as string | null)).toBe(expected);
+});
+
+describe('StageControls', () => {
+  const crushed = makeCard({ name: '潰されたキャラ' });
+  const onStage = makeCard({ name: '舞台のキャラ' });
+  const board = (stock: number): PlayerBoard => {
+    const b = emptyPlayerBoard();
+    return {
+      ...b,
+      stage: [{ card: onStage, orientation: 'stand' }, null, null, null, null],
+      piles: { ...b.piles, waitingRoom: [crushed], stock: Array.from({ length: stock }, () => makeCard()) },
+      encoreSlots: { [crushed.instanceId]: 0 },
+    };
+  };
+
+  test('アンコール候補を表示し、押すと encore を送る', () => {
+    const onAction = jest.fn();
+    render(<StageControls seat={0} board={board(3)} onAction={onAction} />);
+    fireEvent.click(screen.getByRole('button', { name: /潰されたキャラ を stage\[0\] へアンコール/ }));
+    expect(onAction).toHaveBeenCalledWith({ type: 'encore', seat: 0, instanceId: crushed.instanceId });
+  });
+
+  test('ストックが 3 枚未満ならアンコールできない', () => {
+    render(<StageControls seat={0} board={board(2)} onAction={jest.fn()} />);
+    expect(screen.getByRole('button', { name: /アンコール/ })).toBeDisabled();
+  });
+
+  test('向きを変えると orient を送る', () => {
+    const onAction = jest.fn();
+    render(<StageControls seat={0} board={board(0)} onAction={onAction} />);
+    fireEvent.change(screen.getByLabelText('stage[0] の向き'), { target: { value: 'rest' } });
+    expect(onAction).toHaveBeenCalledWith({ type: 'orient', seat: 0, slot: 0, orientation: 'rest' });
+  });
 });

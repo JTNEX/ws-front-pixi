@@ -15,8 +15,8 @@ test('snapshot で盤面を置き換える', () => {
   expect(s.board?.[0].piles.deck).toHaveLength(2);
 });
 
-test('moved を applyMove で適用する', () => {
-  const s = gameReducer(withBoard(), { type: 'server', message: { type: 'moved', move: draw } });
+test('applied を applyAction で適用する', () => {
+  const s = gameReducer(withBoard(), { type: 'server', message: { type: 'applied', action: { type: 'move', move: draw } } });
   expect(s.board?.[0].piles.hand).toHaveLength(1);
   expect(s.log.at(-1)).toContain('deck[0] → hand[0]');
 });
@@ -24,13 +24,13 @@ test('moved を applyMove で適用する', () => {
 test('不正な move では board の参照が変わらず、ログに残る', () => {
   const before = withBoard();
   const bad: Move = { seat: 0, from: { zone: 'hand', index: 0 }, to: { zone: 'deck', index: 0 } };
-  const after = gameReducer(before, { type: 'server', message: { type: 'moved', move: bad } });
+  const after = gameReducer(before, { type: 'server', message: { type: 'applied', action: { type: 'move', move: bad } } });
   expect(after.board).toBe(before.board);
   expect(after.log.at(-1)).toContain('適用できません');
 });
 
-test('盤面受信前の moved は無視してログに残す', () => {
-  const s = gameReducer(initialGameState, { type: 'server', message: { type: 'moved', move: draw } });
+test('盤面受信前の applied は無視してログに残す', () => {
+  const s = gameReducer(initialGameState, { type: 'server', message: { type: 'applied', action: { type: 'move', move: draw } } });
   expect(s.board).toBeNull();
   expect(s.log).toHaveLength(1);
 });

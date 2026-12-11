@@ -1,4 +1,4 @@
-import { emptyBoard, type Move } from '../core/board';
+import { emptyBoard, type Action, type Move } from '../core/board';
 import type { GameListener } from '../core/ports';
 import type { ServerMessage } from '../core/protocol';
 import { makeCard } from '../testing/fixtures';
@@ -9,6 +9,7 @@ import { WebSocketGameGateway, type SocketLike } from './ws/WebSocketGameGateway
 
 const user = { userId: 'u1', userName: 'ユーザー1' };
 const draw: Move = { seat: 0, from: { zone: 'deck', index: 0 }, to: { zone: 'hand', index: 0 } };
+const drawAction: Action = { type: 'move', move: draw };
 
 function recorder() {
   const messages: ServerMessage[] = [];
@@ -43,10 +44,10 @@ describe('LocalGameGateway', () => {
     const b = recorder();
     const sa = gw.connect({ roomId: 'r', user, seat: 0 }, a.listener);
     gw.connect({ roomId: 'r', user, seat: 0 }, b.listener);
-    sa.sendMove(draw);
+    sa.sendAction(drawAction);
     expect(a.statuses).toEqual(['connecting', 'open']);
-    expect(a.messages.map((m) => m.type)).toEqual(['snapshot', 'moved']);
-    expect(b.messages.map((m) => m.type)).toEqual(['snapshot', 'moved']);
+    expect(a.messages.map((m) => m.type)).toEqual(['snapshot', 'applied']);
+    expect(b.messages.map((m) => m.type)).toEqual(['snapshot', 'applied']);
   });
 
   test('不正な move は送信元にだけ error', () => {
@@ -55,10 +56,10 @@ describe('LocalGameGateway', () => {
     const b = recorder();
     const sa = gw.connect({ roomId: 'r', user, seat: 0 }, a.listener);
     gw.connect({ roomId: 'r', user, seat: 0 }, b.listener);
-    sa.sendMove(draw);
-    sa.sendMove(draw); // 山札は 1 枚なので 2 回目は失敗
+    sa.sendAction(drawAction);
+    sa.sendAction(drawAction); // 山札は 1 枚なので 2 回目は失敗
     expect(a.messages.at(-1)?.type).toBe('error');
-    expect(b.messages.map((m) => m.type)).toEqual(['snapshot', 'moved']);
+    expect(b.messages.map((m) => m.type)).toEqual(['snapshot', 'applied']);
   });
 
   test('close 後は配信されない（遅延配送中に閉じても）', () => {
@@ -79,21 +80,21 @@ describe('LocalGameGateway', () => {
     const late = recorder();
     const sa = gw.connect({ roomId: 'r', user, seat: 0 }, a.listener);
     gw.connect({ roomId: 'r', user, seat: 1 }, late.listener); // snapshot は配送待ち
-    sa.sendMove(draw); // その間に move
+    sa.sendAction(drawAction); // その間に move
     queue.forEach((fn) => fn());
     const snap = late.messages[0];
     expect(snap.type).toBe('snapshot');
     if (snap.type !== 'snapshot') return;
     expect(snap.board[0].piles.deck).toHaveLength(1); // move 前の盤面
-    expect(late.messages[1]).toEqual({ type: 'moved', move: draw });
+    expect(late.messages[1]).toEqual({ type: 'applied', action: drawAction });
   });
 
   test('自分の席以外・観戦者の move は拒否', () => {
     const gw = new LocalGameGateway(board, syncSchedule);
     const p1 = recorder();
     const obs = recorder();
-    gw.connect({ roomId: 'r', user, seat: 1 }, p1.listener).sendMove(draw);
-    gw.connect({ roomId: 'r', user, seat: 'observer' }, obs.listener).sendMove(draw);
+    gw.connect({ roomId: 'r', user, seat: 1 }, p1.listener).sendAction(drawAction);
+    gw.connect({ roomId: 'r', user, seat: 'observer' }, obs.listener).sendAction(drawAction);
     expect(p1.messages.at(-1)).toMatchObject({ type: 'error' });
     expect(obs.messages.at(-1)).toMatchObject({ type: 'error' });
   });
@@ -101,9 +102,9 @@ describe('LocalGameGateway', () => {
   test('部屋ごとに盤面が独立', () => {
     const gw = new LocalGameGateway(board, syncSchedule);
     const a = recorder();
-    gw.connect({ roomId: 'r1', user, seat: 0 }, recorder().listener).sendMove(draw);
-    gw.connect({ roomId: 'r2', user, seat: 0 }, a.listener).sendMove(draw);
-    expect(a.messages.at(-1)?.type).toBe('moved');
+    gw.connect({ roomId: 'r1', user, seat: 0 }, recorder().listener).sendAction(drawAction);
+    gw.connect({ roomId: 'r2', user, seat: 0 }, a.listener).sendAction(drawAction);
+    expect(a.messages.at(-1)?.type).toBe('applied');
   });
 });
 
@@ -144,20 +145,20 @@ describe('WebSocketGameGateway', () => {
   test('open で join を送り、move を JSON で送る', () => {
     const { socket, session, statuses } = setup();
     socket.open();
-    session.sendMove(draw);
+    session.sendAction(drawAction);
     expect(statuses).toEqual(['connecting', 'open']);
     expect(socket.sent.map((s) => JSON.parse(s))).toEqual([
       { type: 'join', roomId: 'room"1', userId: 'u1', seat: 0 },
-      { type: 'move', roomId: 'room"1', move: draw },
+      { type: 'action', roomId: 'room"1', action: drawAction },
     ]);
   });
 
   test('受信を検証し、不正なものは notice にする', () => {
     const { socket, messages, notices } = setup();
     socket.open();
-    socket.receive(JSON.stringify({ type: 'moved', move: draw }));
+    socket.receive(JSON.stringify({ type: 'applied', action: drawAction }));
     socket.receive('{"type":"init"}');
-    expect(messages).toEqual([{ type: 'moved', move: draw }]);
+    expect(messages).toEqual([{ type: 'applied', action: drawAction }]);
     expect(notices[0]).toContain('未知のメッセージ種別');
   });
 
@@ -175,9 +176,9 @@ describe('WebSocketGameGateway', () => {
     expect(JSON.parse(socket.sent.at(-1)!)).toEqual({ type: 'leave', roomId: 'room"1', userId: 'u1' });
   });
 
-  test('未接続での sendMove は notice', () => {
+  test('未接続での sendAction は notice', () => {
     const { session, notices } = setup();
-    session.sendMove(draw);
+    session.sendAction(drawAction);
     expect(notices).toHaveLength(1);
   });
 });

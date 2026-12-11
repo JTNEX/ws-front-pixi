@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
-import type { Move } from '../../core/board';
+import type { Action } from '../../core/board';
 import { gameReducer, initialGameState } from '../../core/gameReducer';
 import type { GameSession, SeatChoice, User } from '../../core/ports';
 import { useServices } from '../services';
@@ -27,10 +27,10 @@ export function useGame(roomId: string, user: User | null, seat: SeatChoice) {
     };
   }, [gameGateway, roomId, user, seat]);
 
-  const move = useCallback((m: Move) => {
-    if (sessionRef.current) sessionRef.current.sendMove(m);
-    else dispatch({ type: 'notice', text: '未接続のため移動できません' });
+  const perform = useCallback((a: Action) => {
+    if (sessionRef.current) sessionRef.current.sendAction(a);
+    else dispatch({ type: 'notice', text: '未接続のため操作できません' });
   }, []);
 
-  return { state, move };
+  return { state, perform };
 }

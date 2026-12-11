@@ -1,9 +1,12 @@
 import { Text } from '@pixi/react';
-import { PILE_ZONES, type PlayerBoard } from '../../core/board';
+import { PILE_ZONES, type Orientation, type PlayerBoard } from '../../core/board';
 import type { Card } from '../../core/card';
 import { CardSprite } from './CardSprite';
 import { CLIMAX_POSITION, PILE_LAYOUT, STAGE_SLOT_POSITIONS } from './layout';
 import { countStyle } from './textStyles';
+
+/** スタンドは縦、レストは横（90°）、リバースは逆さ（180°） */
+const ORIENTATION_ROTATION: Record<Orientation, number> = { stand: 0, rest: Math.PI / 2, reverse: Math.PI };
 
 interface Props {
   board: PlayerBoard;
@@ -18,9 +21,19 @@ export function PlayerArea({ board, isOwner, upsideDown, onHover }: Props) {
   const textRotation = upsideDown ? Math.PI : 0;
   return (
     <>
-      {STAGE_SLOT_POSITIONS.map((p, i) => (
-        <CardSprite key={`stage-${i}`} card={board.stage[i] ?? null} x={p.x} y={p.y} onHover={onHover} />
-      ))}
+      {STAGE_SLOT_POSITIONS.map((p, i) => {
+        const sc = board.stage[i] ?? null;
+        return (
+          <CardSprite
+            key={sc?.card.instanceId ?? `stage-${i}`}
+            card={sc?.card ?? null}
+            x={p.x}
+            y={p.y}
+            rotation={ORIENTATION_ROTATION[sc?.orientation ?? 'stand']}
+            onHover={onHover}
+          />
+        );
+      })}
       {board.climax && (
         <CardSprite card={board.climax} x={CLIMAX_POSITION.x} y={CLIMAX_POSITION.y} rotation={CLIMAX_POSITION.rotation} onHover={onHover} />
       )}

@@ -2,6 +2,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { isSeat, type Seat } from '../../core/board';
 import { BoardStage } from '../board/BoardStage';
 import { MoveControls } from '../components/MoveControls';
+import { StageControls } from '../components/StageControls';
 import { useCurrentUser } from '../hooks/useCurrentUser';
 import { useGame } from '../hooks/useGame';
 
@@ -17,7 +18,7 @@ export function GamePage() {
   const [params] = useSearchParams();
   const seat = parseSeat(params.get('seat')); // null = 観戦
   const { user, error } = useCurrentUser();
-  const { state, move } = useGame(roomId, user, seat ?? 'observer');
+  const { state, perform } = useGame(roomId, user, seat ?? 'observer');
 
   if (error) return <p role="alert">ユーザー情報を取得できません: {error}</p>;
 
@@ -28,7 +29,12 @@ export function GamePage() {
           部屋 {roomId} / {seat === null ? '観戦' : `P${seat}`} / 接続: {state.status}
         </p>
         {state.board ? <BoardStage board={state.board} viewpoint={seat ?? 0} isPlayer={seat !== null} /> : <p>盤面を待っています…</p>}
-        {seat !== null && <MoveControls seat={seat} onMove={move} />}
+        {seat !== null && (
+          <>
+            <MoveControls seat={seat} onMove={(move) => perform({ type: 'move', move })} />
+            {state.board && <StageControls seat={seat} board={state.board[seat]} onAction={perform} />}
+          </>
+        )}
       </div>
       <ol aria-label="ログ" style={{ maxHeight: 900, overflowY: 'auto', minWidth: 280, textAlign: 'left' }}>
         {state.log.map((line, i) => (

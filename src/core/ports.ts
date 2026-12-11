@@ -1,5 +1,5 @@
 /** 外部との境界。core はこの型だけを定義し、実装は adapters にある。 */
-import type { Move, Seat } from './board';
+import type { Action, Seat } from './board';
 import type { ConnectionStatus } from './gameReducer';
 import type { ServerMessage } from './protocol';
 
@@ -16,7 +16,7 @@ export interface GameListener {
 }
 
 export interface GameSession {
-  sendMove(move: Move): void;
+  sendAction(action: Action): void;
   close(): void;
 }
 
