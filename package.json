@@ -60,11 +60,57 @@
                     "@mui/*",
                     "axios",
                     "**/adapters/**",
-                    "**/ui/**"
+                    "**/ui/**",
+                    "ws"
                   ],
                   "message": "core は純 TS。UI・通信ライブラリや他の層に依存しないこと（docs/architecture/plan.md D6）"
                 }
               ]
+            }
+          ],
+          "no-restricted-modules": [
+            "error",
+            {
+              "patterns": [
+                "react",
+                "react-*",
+                "react/*",
+                "react-dom/*",
+                "@pixi/*",
+                "pixi.js",
+                "@mui/*",
+                "axios",
+                "**/adapters/**",
+                "**/ui/**",
+                "ws"
+              ]
+            }
+          ],
+          "no-restricted-globals": [
+            "error",
+            {
+              "name": "WebSocket",
+              "message": "core は I/O を行わない（D6）。adapters に置くこと"
+            },
+            {
+              "name": "fetch",
+              "message": "core は I/O を行わない（D6）。adapters に置くこと"
+            },
+            {
+              "name": "XMLHttpRequest",
+              "message": "core は I/O を行わない（D6）。adapters に置くこと"
+            },
+            {
+              "name": "window",
+              "message": "core は I/O を行わない（D6）。adapters に置くこと"
+            },
+            {
+              "name": "document",
+              "message": "core は I/O を行わない（D6）。adapters に置くこと"
+            },
+            {
+              "name": "localStorage",
+              "message": "core は I/O を行わない（D6）。adapters に置くこと"
             }
           ]
         }

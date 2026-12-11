@@ -1,5 +1,5 @@
 import { applyMove, describeMoveError, type Board } from '../../core/board';
-import type { GameGateway, GameListener, GameSession, User } from '../../core/ports';
+import type { ConnectParams, GameGateway, GameListener, GameSession } from '../../core/ports';
 import { sampleBoard } from './sampleDeck';
 
 interface LocalRoom {
@@ -20,7 +20,7 @@ export class LocalGameGateway implements GameGateway {
     private readonly schedule: (fn: () => void) => void = (fn) => setTimeout(fn, 0),
   ) {}
 
-  connect({ roomId }: { roomId: string; user: User }, listener: GameListener): GameSession {
+  connect({ roomId, seat }: ConnectParams, listener: GameListener): GameSession {
     const room = this.room(roomId);
     let closed = false;
     const deliver = (fn: (l: GameListener) => void, to: readonly GameListener[]) =>
@@ -30,14 +30,20 @@ export class LocalGameGateway implements GameGateway {
 
     room.listeners.add(listener);
     listener.onStatus('connecting');
+    // 接続した時点の盤面を同期的に確定させる。配送時に読むと、その間の move が snapshot と moved の両方に入って二重適用される
+    const snapshot = room.board;
     deliver((l) => {
       l.onStatus('open');
-      l.onMessage({ type: 'snapshot', board: room.board });
+      l.onMessage({ type: 'snapshot', board: snapshot });
     }, [listener]);
 
     return {
       sendMove: (move) => {
         if (closed) return;
+        if (move.seat !== seat) {
+          deliver((l) => l.onMessage({ type: 'error', message: `P${move.seat} を操作する権限がありません` }), [listener]);
+          return;
+        }
         const r = applyMove(room.board, move);
         if (!r.ok) {
           deliver((l) => l.onMessage({ type: 'error', message: describeMoveError(r.error) }), [listener]);

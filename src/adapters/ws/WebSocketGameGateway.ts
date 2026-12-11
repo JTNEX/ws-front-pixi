@@ -1,5 +1,5 @@
 import { parseServerMessage, serializeClientMessage, type ClientMessage } from '../../core/protocol';
-import type { GameGateway, GameListener, GameSession, User } from '../../core/ports';
+import type { ConnectParams, GameGateway, GameListener, GameSession } from '../../core/ports';
 
 /** テストで差し替えるための最小限の WebSocket の形 */
 export interface SocketLike {
@@ -20,7 +20,7 @@ export class WebSocketGameGateway implements GameGateway {
     private readonly createSocket: (url: string) => SocketLike = (u) => new WebSocket(u) as unknown as SocketLike,
   ) {}
 
-  connect({ roomId, user }: { roomId: string; user: User }, listener: GameListener): GameSession {
+  connect({ roomId, user, seat }: ConnectParams, listener: GameListener): GameSession {
     const socket = this.createSocket(this.url);
     let closed = false;
     const send = (m: ClientMessage) => socket.send(serializeClientMessage(m));
@@ -29,7 +29,7 @@ export class WebSocketGameGateway implements GameGateway {
     socket.onopen = () => {
       if (closed) return;
       listener.onStatus('open');
-      send({ type: 'join', roomId, userId: user.userId });
+      send({ type: 'join', roomId, userId: user.userId, seat });
     };
     socket.onmessage = (ev) => {
       if (closed) return;

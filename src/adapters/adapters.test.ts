@@ -41,8 +41,8 @@ describe('LocalGameGateway', () => {
     const gw = new LocalGameGateway(board, syncSchedule);
     const a = recorder();
     const b = recorder();
-    const sa = gw.connect({ roomId: 'r', user }, a.listener);
-    gw.connect({ roomId: 'r', user }, b.listener);
+    const sa = gw.connect({ roomId: 'r', user, seat: 0 }, a.listener);
+    gw.connect({ roomId: 'r', user, seat: 0 }, b.listener);
     sa.sendMove(draw);
     expect(a.statuses).toEqual(['connecting', 'open']);
     expect(a.messages.map((m) => m.type)).toEqual(['snapshot', 'moved']);
@@ -53,8 +53,8 @@ describe('LocalGameGateway', () => {
     const gw = new LocalGameGateway(board, syncSchedule);
     const a = recorder();
     const b = recorder();
-    const sa = gw.connect({ roomId: 'r', user }, a.listener);
-    gw.connect({ roomId: 'r', user }, b.listener);
+    const sa = gw.connect({ roomId: 'r', user, seat: 0 }, a.listener);
+    gw.connect({ roomId: 'r', user, seat: 0 }, b.listener);
     sa.sendMove(draw);
     sa.sendMove(draw); // 山札は 1 枚なので 2 回目は失敗
     expect(a.messages.at(-1)?.type).toBe('error');
@@ -65,18 +65,44 @@ describe('LocalGameGateway', () => {
     const queue: (() => void)[] = [];
     const gw = new LocalGameGateway(board, (fn) => queue.push(fn));
     const a = recorder();
-    const s = gw.connect({ roomId: 'r', user }, a.listener);
+    const s = gw.connect({ roomId: 'r', user, seat: 0 }, a.listener);
     s.close();
     queue.forEach((fn) => fn());
     expect(a.messages).toEqual([]);
     expect(a.statuses).toEqual(['connecting', 'closed']);
   });
 
+  test('接続直後に別の接続が move しても二重適用されない（snapshot は接続時点で確定）', () => {
+    const queue: (() => void)[] = [];
+    const gw = new LocalGameGateway(board, (fn) => queue.push(fn));
+    const a = recorder();
+    const late = recorder();
+    const sa = gw.connect({ roomId: 'r', user, seat: 0 }, a.listener);
+    gw.connect({ roomId: 'r', user, seat: 1 }, late.listener); // snapshot は配送待ち
+    sa.sendMove(draw); // その間に move
+    queue.forEach((fn) => fn());
+    const snap = late.messages[0];
+    expect(snap.type).toBe('snapshot');
+    if (snap.type !== 'snapshot') return;
+    expect(snap.board[0].piles.deck).toHaveLength(1); // move 前の盤面
+    expect(late.messages[1]).toEqual({ type: 'moved', move: draw });
+  });
+
+  test('自分の席以外・観戦者の move は拒否', () => {
+    const gw = new LocalGameGateway(board, syncSchedule);
+    const p1 = recorder();
+    const obs = recorder();
+    gw.connect({ roomId: 'r', user, seat: 1 }, p1.listener).sendMove(draw);
+    gw.connect({ roomId: 'r', user, seat: 'observer' }, obs.listener).sendMove(draw);
+    expect(p1.messages.at(-1)).toMatchObject({ type: 'error' });
+    expect(obs.messages.at(-1)).toMatchObject({ type: 'error' });
+  });
+
   test('部屋ごとに盤面が独立', () => {
     const gw = new LocalGameGateway(board, syncSchedule);
     const a = recorder();
-    gw.connect({ roomId: 'r1', user }, recorder().listener).sendMove(draw);
-    gw.connect({ roomId: 'r2', user }, a.listener).sendMove(draw);
+    gw.connect({ roomId: 'r1', user, seat: 0 }, recorder().listener).sendMove(draw);
+    gw.connect({ roomId: 'r2', user, seat: 0 }, a.listener).sendMove(draw);
     expect(a.messages.at(-1)?.type).toBe('moved');
   });
 });
@@ -111,7 +137,7 @@ describe('WebSocketGameGateway', () => {
     const socket = new FakeSocket();
     const gw = new WebSocketGameGateway('wss://example.test', () => socket);
     const rec = recorder();
-    const session = gw.connect({ roomId: 'room"1', user }, rec.listener);
+    const session = gw.connect({ roomId: 'room"1', user, seat: 0 }, rec.listener);
     return { socket, session, ...rec };
   }
 
@@ -121,7 +147,7 @@ describe('WebSocketGameGateway', () => {
     session.sendMove(draw);
     expect(statuses).toEqual(['connecting', 'open']);
     expect(socket.sent.map((s) => JSON.parse(s))).toEqual([
-      { type: 'join', roomId: 'room"1', userId: 'u1' },
+      { type: 'join', roomId: 'room"1', userId: 'u1', seat: 0 },
       { type: 'move', roomId: 'room"1', move: draw },
     ]);
   });

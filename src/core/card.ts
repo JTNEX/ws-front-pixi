@@ -20,11 +20,15 @@ export interface Card {
 export function isCard(value: unknown): value is Card {
   if (typeof value !== 'object' || value === null) return false;
   const v = value as Record<string, unknown>;
+  const str = (k: keyof Card) => typeof v[k] === 'string';
+  const num = (k: keyof Card) => typeof v[k] === 'number' && Number.isFinite(v[k]);
   return (
-    typeof v.instanceId === 'string' &&
-    typeof v.cardNo === 'string' &&
-    typeof v.name === 'string' &&
-    typeof v.imageURL === 'string' &&
-    Array.isArray(v.features)
+    STRING_FIELDS.every(str) &&
+    NUMBER_FIELDS.every(num) &&
+    Array.isArray(v.features) &&
+    v.features.every((f) => typeof f === 'string')
   );
 }
+
+const STRING_FIELDS = ['instanceId', 'cardNo', 'name', 'cardType', 'color', 'trigger', 'title', 'flavor', 'text', 'imageURL'] as const;
+const NUMBER_FIELDS = ['level', 'cost', 'power', 'soul'] as const;

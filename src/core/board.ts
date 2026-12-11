@@ -26,9 +26,15 @@ export interface PlayerBoard {
 
 export type Board = Readonly<Record<Seat, PlayerBoard>>;
 
+/**
+ * 位置の規約:
+ * - pile は **index 0 が一番上**（山札なら次に引くカード、控室なら最後に置かれたカード）。
+ * - 移動先の pile index は「移動元から取り除いた後の配列」に対する挿入位置（0〜length）。
+ *   例: 20 枚の山で deck[0] → deck[19] は一番上を一番下へ送る。
+ * - stage はスロット番号（0〜4）、climax は 0 のみ。
+ */
 export interface ZoneRef {
   readonly zone: ZoneId;
-  /** pile: 先頭からの位置（移動先では挿入位置、length まで可）。stage: スロット番号。climax: 0 のみ。 */
   readonly index: number;
 }
 

@@ -1,6 +1,6 @@
 # ws-front-pixi / ws-simu リアーキテクチャ計画
 
-> 状態: **v2（Grilling ラウンド 1〜2 反映済み）**。Grilling ログは末尾。
+> 状態: **v3 — 実装完了（計画の Grilling 3 ラウンド + 実装の Grilling 2 ラウンドを反映）**。Grilling ログは末尾。
 
 ## 1. 現状診断
 
@@ -80,7 +80,9 @@ src/
 - **D3 挙動変更（明示）**: stage と climax は固定スロット。**埋まっているスロットへの移動は拒否**する（入れ替えは後で足せる）。`public` は独立したゾーン `resolution`（解決領域）にする。範囲外の index と空の移動元はエラーにする（黙って空振りしない）。
 - **D4 プロトコル**: 元のサーバとの互換は目標にしない。`core/protocol.ts` を唯一の正とする。WS 実装はそれを話す薄い層にとどめる。
 - **D5 既定はローカル**: `REACT_APP_API_BASE_URL` / `REACT_APP_WS_URL` が未設定なら Local 実装を配線する。どちらか一方が未設定なら、その側だけ Local にする。
-- **D6 境界の強制**: package.json の `eslintConfig.overrides` で、`src/core/**` について `react*`, `@pixi/*`, `pixi.js`, `axios`, `**/adapters/**`, `**/ui/**` の import を禁止する。`src/adapters/**` については `**/ui/**`, `react*`, `@pixi/*`, `pixi.js` を禁止する。
+- **D7 席の権限**: `connect` は `seat: Seat | 'observer'` を受け取り、join にも含める。権威側（Local）は `move.seat !== 接続の席` を拒否する。URL の `?seat=` は `/^[01]$/` だけを受け付け、それ以外は観戦にする。
+- **D8 位置の規約**: pile は index 0 が一番上。移動先の index は、移動元から取り除いた後の配列への挿入位置。表示（`display:'top'`）も `cards[0]` を出す。旧実装は「表示は末尾、移動は先頭」で食い違っていた。
+- **D6 境界の強制**: package.json の `eslintConfig.overrides` で、`src/core/**` について `react*`, `@pixi/*`, `pixi.js`, `axios`, `**/adapters/**`, `**/ui/**` の import を禁止する。さらに `require()`（no-restricted-modules）と I/O を行うグローバル（`WebSocket`, `fetch`, `XMLHttpRequest`, `window`, `document`, `localStorage`）も禁止する。`src/adapters/**` については `**/ui/**`, `react*`, `@pixi/*`, `pixi.js` を禁止する。
 
 ## 3. フェーズ計画（各フェーズ終了時に `CI=true build` と `test` が通る）
 
@@ -96,6 +98,15 @@ src/
 - CRA → Vite 移行、バックエンドの再実装、ゲームルール（フェーズやターン進行）
 - 元サーバのワイヤ互換（D4）
 - 相手フィールドの操作 UI（型と描画は 2 席に対応させる）
+- **隠蔽情報のサーバ側での秘匿**: 現状の snapshot は盤面全体（相手の手札・山の順序）を含み、描画で裏向きにしているだけ。WS サーバを実装する際に、席ごとの射影 `viewFor(board, seat)` を core に足す。
+
+### 挙動変更（明示）
+- stage と climax の埋まったスロットへの移動は拒否（D3）。不正な移動はエラーとしてログに出る（旧: 黙って空振り、またはカードが消滅）
+- `public` → `resolution`
+- 山の表示を一番上（index 0）に統一（D8）
+- 64 個の移動ボタン → 移動元・移動先を選ぶフォーム
+- ルーム一覧の**ページングを削除**（旧実装の `slice(page*rowsPerPage…)` は、ページ切替の UI がなく実質使われていなかった。部屋数が増えたら MUI の TablePagination で戻す）
+- 画像プロキシ: 比率を維持して縮小（旧: 400×599 に引き伸ばし）、横長は常に回転
 
 ## 5. 未決事項（推奨で仮決定済み。人間の確認待ち）
 1. stage の埋まったスロットへの移動 → **拒否**で実装（入れ替えにしたい場合は `applyMove` の一箇所を変えるだけ）
@@ -106,3 +117,14 @@ src/
 - **R1**（独立したサブエージェント、16 問）: 計画修正 14 件、未決 2 件。主な修正: 5 層→3 層、applyMove を唯一の移動ロジックにする、B1/B7/B10 の診断を訂正、B11〜B15 を追加、テスト失敗の原因（axios ESM）を特定、Pixi は jsdom で描画できないので完了条件を hook テストに変更、プロキシの redirect・サイズ・IP ピン留め。
 - **R2**（R1 の修正自体を詰問、7 問）: 修正 2 件（不正な move のテスト、Board/Move に Seat を追加）。未決 1 件（本番の PHP 拡張）。
 - **R3**: 新しい修正なし → 収束。
+
+### 実装の Grilling（独立したサブエージェント、実装差分に対して）
+- **I-R1**（14 問）: 計画修正 11 件、未決 1 件。実在した欠陥:
+  - Local で snapshot を配送時に読んでいたため、接続直後の move が**二重適用**された → 接続時に同期取得（再現テストあり）
+  - 席の検証がなく、観戦者でも P1 を動かせた。`?seat=` の空文字が P0 になった → D7
+  - 山の「上」が移動と表示で逆（旧実装由来） → D8
+  - `isCard` が 5 項目しか見ていない、instanceId の重複が通る → 全項目を検査し、一意性も検査
+  - core で `require()` と `fetch`/`WebSocket` が lint をすり抜ける → D6 を拡張
+  - PHP: 末尾ドット付きホストで `CURLOPT_RESOLVE` のピン留めが外れ、DNS を引き直す。環境変数のプロキシでピン留めが無効になる。`::127.0.0.1`・6to4・NAT64 local-use・198.18/15・マルチキャストが公開判定。タイムアウトがホップごと
+- **I-R2**（修正案への詰問、4 問）: すべて OK → 収束。
+- 未決 → 「やらないこと」に移した: 隠蔽情報のサーバ側での秘匿。

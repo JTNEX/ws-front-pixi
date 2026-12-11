@@ -7,16 +7,18 @@ import {
   isSeat,
   isZoneId,
   PILE_ZONES,
+  SEATS,
   STAGE_SLOTS,
   type Board,
   type Move,
   type PlayerBoard,
+  type Seat,
   type ZoneRef,
 } from './board';
 import { err, ok, type Result } from './result';
 
 export type ClientMessage =
-  | { readonly type: 'join'; readonly roomId: string; readonly userId: string }
+  | { readonly type: 'join'; readonly roomId: string; readonly userId: string; readonly seat: Seat | 'observer' }
   | { readonly type: 'move'; readonly roomId: string; readonly move: Move }
   | { readonly type: 'leave'; readonly roomId: string; readonly userId: string };
 
@@ -52,8 +54,19 @@ function isPlayerBoard(v: unknown): v is PlayerBoard {
   );
 }
 
+function allCards(b: Board): Card[] {
+  return SEATS.flatMap((s) => {
+    const pb = b[s];
+    const slots = [...pb.stage, pb.climax].filter((c): c is Card => c !== null);
+    return [...PILE_ZONES.flatMap((z) => pb.piles[z]), ...slots];
+  });
+}
+
 function isBoard(v: unknown): v is Board {
-  return isObj(v) && isPlayerBoard(v[0]) && isPlayerBoard(v[1]);
+  if (!(isObj(v) && isPlayerBoard(v[0]) && isPlayerBoard(v[1]))) return false;
+  // instanceId は盤面全体で一意（描画の key と移動の追跡に使うため）
+  const ids = allCards(v as unknown as Board).map((c) => c.instanceId);
+  return new Set(ids).size === ids.length;
 }
 
 export function parseServerMessage(raw: string): Result<ServerMessage, string> {

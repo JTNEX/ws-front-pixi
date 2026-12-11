@@ -31,6 +31,14 @@ describe('applyMove', () => {
     expect(r.ok && r.value[0].piles.deck[1]).toBe(a);
   });
 
+  test('同一ゾーン内: 移動先 index は取り除いた後の配列への挿入位置（一番上を一番下へ）', () => {
+    const b = boardWith(3);
+    const [a, x, c] = b[0].piles.deck;
+    const r = applyMove(b, mv({ zone: 'deck', index: 0 }, { zone: 'deck', index: 2 }));
+    expect(r.ok && r.value[0].piles.deck).toEqual([x, c, a]);
+    expect(applyMove(b, mv({ zone: 'deck', index: 0 }, { zone: 'deck', index: 3 })).ok).toBe(false);
+  });
+
   test('stage の空きスロットへ置ける / 埋まったスロットは拒否（元のカードを消滅させない）', () => {
     let b = boardWith(2);
     const r1 = applyMove(b, mv({ zone: 'deck', index: 0 }, { zone: 'stage', index: 2 }));

@@ -8,6 +8,7 @@ import { App } from './App';
 import { MoveControls } from './components/MoveControls';
 import { RoomTable } from './components/RoomTable';
 import { useGame } from './hooks/useGame';
+import { parseSeat } from './pages/GamePage';
 import { ServicesProvider, type Services } from './services';
 
 // Pixi は jsdom で描画できないので、描画層だけを差し替える（ロジックは描画に依存していない）
@@ -72,7 +73,7 @@ describe('useGame（Local gateway 経由）', () => {
   test('snapshot を受け、move で盤面が更新される', async () => {
     const services = makeServices();
     const wrapper = ({ children }: { children: ReactNode }) => <ServicesProvider services={services}>{children}</ServicesProvider>;
-    const { result, unmount } = renderHook(() => useGame('r1', user), { wrapper });
+    const { result, unmount } = renderHook(() => useGame('r1', user, 0), { wrapper });
     await waitFor(() => expect(result.current.state.status).toBe('open'));
     expect(result.current.state.board?.[0].piles.deck).toHaveLength(20);
 
@@ -92,4 +93,16 @@ test('ルーム → 参加 → ゲーム画面で移動できる（結合）', a
   expect(await screen.findByTestId('board')).toHaveTextContent('hand:0');
   fireEvent.click(screen.getByText('移動'));
   await waitFor(() => expect(screen.getByTestId('board')).toHaveTextContent('hand:1'));
+});
+
+test.each([
+  ['0', 0],
+  ['1', 1],
+  ['', null],
+  [null, null],
+  ['2', null],
+  ['01', null],
+  ['observer', null],
+])('parseSeat(%p) = %p', (raw, expected) => {
+  expect(parseSeat(raw as string | null)).toBe(expected);
 });

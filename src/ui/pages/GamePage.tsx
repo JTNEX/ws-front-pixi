@@ -5,8 +5,10 @@ import { MoveControls } from '../components/MoveControls';
 import { useCurrentUser } from '../hooks/useCurrentUser';
 import { useGame } from '../hooks/useGame';
 
-function parseSeat(raw: string | null): Seat | null {
-  const n = raw === null ? NaN : Number(raw);
+/** "0" か "1" だけを席として受け付ける（Number('') が 0 になる罠を避ける）。それ以外は観戦。 */
+export function parseSeat(raw: string | null): Seat | null {
+  if (raw === null || !/^[01]$/.test(raw)) return null;
+  const n = Number(raw);
   return isSeat(n) ? n : null;
 }
 
@@ -15,7 +17,7 @@ export function GamePage() {
   const [params] = useSearchParams();
   const seat = parseSeat(params.get('seat')); // null = 観戦
   const { user, error } = useCurrentUser();
-  const { state, move } = useGame(roomId, user);
+  const { state, move } = useGame(roomId, user, seat ?? 'observer');
 
   if (error) return <p role="alert">ユーザー情報を取得できません: {error}</p>;
 

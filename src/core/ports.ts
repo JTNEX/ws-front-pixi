@@ -20,11 +20,18 @@ export interface GameSession {
   close(): void;
 }
 
-export interface GameGateway {
-  connect(params: { roomId: string; user: User }, listener: GameListener): GameSession;
+export type SeatChoice = Seat | 'observer';
+
+export interface ConnectParams {
+  readonly roomId: string;
+  readonly user: User;
+  /** この接続が操作できる席。'observer' は操作不可。 */
+  readonly seat: SeatChoice;
 }
 
-export type SeatChoice = Seat | 'observer';
+export interface GameGateway {
+  connect(params: ConnectParams, listener: GameListener): GameSession;
+}
 
 export interface RoomSummary {
   readonly roomId: string;
