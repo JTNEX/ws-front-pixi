@@ -1,0 +1,95 @@
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { LocalGameGateway } from '../adapters/local/LocalGameGateway';
+import { LocalRoomApi } from '../adapters/local/LocalRoomApi';
+import type { RoomApi } from '../core/ports';
+import { App } from './App';
+import { MoveControls } from './components/MoveControls';
+import { RoomTable } from './components/RoomTable';
+import { useGame } from './hooks/useGame';
+import { ServicesProvider, type Services } from './services';
+
+// Pixi は jsdom で描画できないので、描画層だけを差し替える（ロジックは描画に依存していない）
+jest.mock('./board/BoardStage', () => ({
+  BoardStage: ({ board }: { board: { 0: { piles: { hand: unknown[] } } } }) => <div data-testid="board">hand:{board[0].piles.hand.length}</div>,
+}));
+
+const user = { userId: 'u1', userName: 'テスト太郎' };
+
+function makeServices(overrides: Partial<Services> = {}): Services {
+  return { gameGateway: new LocalGameGateway(), roomApi: new LocalRoomApi(user, ['r1']), ...overrides };
+}
+
+function renderApp(path: string, services = makeServices()) {
+  return render(
+    <ServicesProvider services={services}>
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+      </MemoryRouter>
+    </ServicesProvider>,
+  );
+}
+
+describe('LoginPage', () => {
+  test('ローカル構成ではログイン不要のリンク', () => {
+    renderApp('/');
+    expect(screen.getByText(/ローカルで遊ぶ/)).toBeInTheDocument();
+  });
+
+  test('リモート構成では Login リンク', () => {
+    const roomApi: RoomApi = { ...new LocalRoomApi(), loginUrl: () => 'https://api.example/auth/login' } as RoomApi;
+    renderApp('/', makeServices({ roomApi }));
+    expect(screen.getByRole('link', { name: 'Login' })).toHaveAttribute('href', 'https://api.example/auth/login');
+  });
+});
+
+describe('RoomTable', () => {
+  test('空席に参加ボタン、onEnter に部屋と席を渡す', async () => {
+    const onEnter = jest.fn().mockResolvedValue(undefined);
+    render(<RoomTable rooms={[{ roomId: 'r1', players: { 0: 'A', 1: null }, observers: 2 }]} onEnter={onEnter} />);
+    expect(screen.getByText('A')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('参加する'));
+    await waitFor(() => expect(onEnter).toHaveBeenCalledWith('r1', 1));
+    expect(screen.getByRole('button', { name: '観戦する' })).toBeDisabled(); // 処理中の二重送信防止
+    await waitFor(() => expect(screen.getByRole('button', { name: '観戦する' })).toBeEnabled());
+    fireEvent.click(screen.getByText('観戦する'));
+    await waitFor(() => expect(onEnter).toHaveBeenCalledWith('r1', 'observer'));
+    await waitFor(() => expect(screen.getByRole('button', { name: '観戦する' })).toBeEnabled());
+  });
+});
+
+test('MoveControls は入力から Move を組み立てる', () => {
+  const onMove = jest.fn();
+  render(<MoveControls seat={1} onMove={onMove} />);
+  fireEvent.change(screen.getByLabelText('移動先ゾーン'), { target: { value: 'stage' } });
+  fireEvent.change(screen.getByLabelText('移動先位置'), { target: { value: '3' } });
+  fireEvent.click(screen.getByText('移動'));
+  expect(onMove).toHaveBeenCalledWith({ seat: 1, from: { zone: 'deck', index: 0 }, to: { zone: 'stage', index: 3 } });
+});
+
+describe('useGame（Local gateway 経由）', () => {
+  test('snapshot を受け、move で盤面が更新される', async () => {
+    const services = makeServices();
+    const wrapper = ({ children }: { children: ReactNode }) => <ServicesProvider services={services}>{children}</ServicesProvider>;
+    const { result, unmount } = renderHook(() => useGame('r1', user), { wrapper });
+    await waitFor(() => expect(result.current.state.status).toBe('open'));
+    expect(result.current.state.board?.[0].piles.deck).toHaveLength(20);
+
+    act(() => result.current.move({ seat: 0, from: { zone: 'deck', index: 0 }, to: { zone: 'hand', index: 0 } }));
+    await waitFor(() => expect(result.current.state.board?.[0].piles.hand).toHaveLength(1));
+
+    act(() => result.current.move({ seat: 0, from: { zone: 'hand', index: 5 }, to: { zone: 'deck', index: 0 } }));
+    await waitFor(() => expect(result.current.state.log.at(-1)).toMatch(/範囲外/));
+    unmount();
+  });
+});
+
+test('ルーム → 参加 → ゲーム画面で移動できる（結合）', async () => {
+  renderApp('/room');
+  fireEvent.click((await screen.findAllByText('参加する'))[0]);
+  expect(await screen.findByText(/部屋 r1 \/ P0/)).toBeInTheDocument();
+  expect(await screen.findByTestId('board')).toHaveTextContent('hand:0');
+  fireEvent.click(screen.getByText('移動'));
+  await waitFor(() => expect(screen.getByTestId('board')).toHaveTextContent('hand:1'));
+});

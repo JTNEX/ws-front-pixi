@@ -37,6 +37,92 @@
     "extends": [
       "react-app",
       "react-app/jest"
+    ],
+    "overrides": [
+      {
+        "files": [
+          "src/core/**/*.ts",
+          "src/core/**/*.tsx"
+        ],
+        "rules": {
+          "no-restricted-imports": [
+            "error",
+            {
+              "patterns": [
+                {
+                  "group": [
+                    "react",
+                    "react-*",
+                    "react/*",
+                    "react-dom/*",
+                    "@pixi/*",
+                    "pixi.js",
+                    "@mui/*",
+                    "axios",
+                    "**/adapters/**",
+                    "**/ui/**"
+                  ],
+                  "message": "core は純 TS。UI・通信ライブラリや他の層に依存しないこと（docs/architecture/plan.md D6）"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "files": [
+          "src/adapters/**/*.ts",
+          "src/adapters/**/*.tsx"
+        ],
+        "rules": {
+          "no-restricted-imports": [
+            "error",
+            {
+              "patterns": [
+                {
+                  "group": [
+                    "react",
+                    "react-*",
+                    "react/*",
+                    "react-dom/*",
+                    "@pixi/*",
+                    "pixi.js",
+                    "@mui/*",
+                    "**/ui/**"
+                  ],
+                  "message": "adapters は core にだけ依存すること（D6）"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "files": [
+          "src/ui/**/*.ts",
+          "src/ui/**/*.tsx"
+        ],
+        "excludedFiles": [
+          "src/ui/services.tsx",
+          "src/ui/**/*.test.tsx"
+        ],
+        "rules": {
+          "no-restricted-imports": [
+            "error",
+            {
+              "patterns": [
+                {
+                  "group": [
+                    "**/adapters/**",
+                    "axios"
+                  ],
+                  "message": "ui は adapters を直接使わず useServices() 経由で ports を使うこと（D6）"
+                }
+              ]
+            }
+          ]
+        }
+      }
     ]
   },
   "browserslist": {
