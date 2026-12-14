@@ -1,16 +1,16 @@
-import { parseCount } from './components/ProcedureControls';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { LocalGameGateway } from '../adapters/local/LocalGameGateway';
 import { LocalRoomApi } from '../adapters/local/LocalRoomApi';
 import { emptyBoard, emptyPlayerBoard, type PlayerBoard } from '../core/board';
-import { newGame, type Game } from '../core/game';
+import { newGame } from '../core/game';
 import type { RoomApi } from '../core/ports';
+import { viewFor, type GameView, type PlayerView } from '../core/view';
 import { makeCard } from '../testing/fixtures';
 import { App } from './App';
 import { MoveControls } from './components/MoveControls';
-import { ProcedureControls } from './components/ProcedureControls';
+import { parseCount, ProcedureControls } from './components/ProcedureControls';
 import { RoomTable } from './components/RoomTable';
 import { StageControls } from './components/StageControls';
 import { useGame } from './hooks/useGame';
@@ -19,7 +19,7 @@ import { ServicesProvider, type Services } from './services';
 
 // Pixi は jsdom で描画できないので、描画層だけを差し替える（ロジックは描画に依存していない）
 jest.mock('./board/BoardStage', () => ({
-  BoardStage: ({ board }: { board: { 0: { piles: { hand: unknown[] } } } }) => <div data-testid="board">hand:{board[0].piles.hand.length}</div>,
+  BoardStage: ({ board }: { board: { 0: { piles: { hand: { count: number } } } } }) => <div data-testid="board">hand:{board[0].piles.hand.count}</div>,
 }));
 
 const user = { userId: 'u1', userName: 'テスト太郎' };
@@ -81,10 +81,10 @@ describe('useGame（Local gateway 経由）', () => {
     const wrapper = ({ children }: { children: ReactNode }) => <ServicesProvider services={services}>{children}</ServicesProvider>;
     const { result, unmount } = renderHook(() => useGame('r1', user, 0), { wrapper });
     await waitFor(() => expect(result.current.state.status).toBe('open'));
-    expect(result.current.state.game?.players[0].piles.deck).toHaveLength(50);
+    expect(result.current.state.game?.players[0].piles.deck.count).toBe(50);
 
     act(() => result.current.perform({ type: 'move', move: { seat: 0, from: { zone: 'deck', index: 0 }, to: { zone: 'hand', index: 0 } } }));
-    await waitFor(() => expect(result.current.state.game?.players[0].piles.hand).toHaveLength(1));
+    await waitFor(() => expect(result.current.state.game?.players[0].piles.hand.count).toBe(1));
 
     act(() => result.current.perform({ type: 'move', move: { seat: 0, from: { zone: 'hand', index: 5 }, to: { zone: 'deck', index: 0 } } }));
     await waitFor(() => expect(result.current.state.log.at(-1)).toMatch(/範囲外/));
@@ -116,14 +116,15 @@ test.each([
 describe('StageControls', () => {
   const crushed = makeCard({ name: '潰されたキャラ' });
   const onStage = makeCard({ name: '舞台のキャラ' });
-  const board = (stock: number): PlayerBoard => {
+  const board = (stock: number): PlayerView => {
     const b = emptyPlayerBoard();
-    return {
+    const pb: PlayerBoard = {
       ...b,
       stage: [{ card: onStage, orientation: 'stand' }, null, null, null, null],
       piles: { ...b.piles, waitingRoom: [crushed], stock: Array.from({ length: stock }, () => makeCard()) },
       encoreSlots: { [crushed.instanceId]: 0 },
     };
+    return viewFor(newGame({ ...emptyBoard(), 0: pb }), 0).players[0];
   };
 
   test('アンコール候補を表示し、押すと encore を送る', () => {
@@ -147,14 +148,14 @@ describe('StageControls', () => {
 });
 
 describe('ProcedureControls', () => {
-  const game = (active: 0 | 1, clock = 0): Game => {
+  const game = (active: 0 | 1, clock = 0): GameView => {
     const g = newGame(emptyBoard());
     const pb = g.players[0];
-    return {
+    return viewFor({
       players: { ...g.players, 0: { ...pb, piles: { ...pb.piles, hand: [makeCard({ name: '手札A' })], clock: Array.from({ length: clock }, (_, i) => makeCard({ name: `クロック${i}` })) } } },
       turn: { number: 3, active, phase: 'main' },
       mulliganDone: { 0: true, 1: true },
-    };
+    }, 0);
   };
 
   test('フェイズを表示し、ダメージは指定した量で自分の席に送る', () => {

@@ -37,7 +37,7 @@ export function GamePage() {
               </Link>
             ))}
         </p>
-        {state.game ? <BoardStage board={state.game.players} viewpoint={seat ?? 0} isPlayer={seat !== null} /> : <p>盤面を待っています…</p>}
+        {state.game ? <BoardStage board={state.game.players} viewpoint={seat ?? 0} /> : <p>盤面を待っています…</p>}
         {seat !== null && (
           <>
             <MoveControls seat={seat} onMove={(move) => perform({ type: 'move', move })} />

@@ -1,6 +1,6 @@
 /**
  * プレイヤーが行う操作（Action）と、唯一の更新ロジック applyAction。
- * 権威側（サーバ）とクライアントが同じ seed で同じ applyAction を実行し、同じ結果を得る。
+ * applyAction を実行するのは権威側（サーバ）だけ。クライアントは結果のビュー（core/view）を受け取って表示する。
  */
 import { err, ok, type Result } from './result';
 import {
@@ -11,12 +11,16 @@ import {
   SEATS,
   type ActionError,
   type Move,
+  PILE_ZONES,
   type Orientation,
+  type PileZone,
   type PlayerBoard,
   type Seat,
+  type ZoneRef,
 } from './board';
 import { nextPhase, PHASE_LABEL, withPlayer, type Game } from './game';
-import { mulberry32 } from './rng';
+import type { Random } from './rng';
+import { VISIBILITY } from './view';
 import {
   clockFromHand,
   damage,
@@ -85,11 +89,10 @@ function applyToSeat(pb: PlayerBoard, a: Exclude<Action, { type: 'nextPhase' }>,
 }
 
 /**
- * 唯一の更新ロジック。純粋関数で、乱数は seed だけから作る。
+ * 唯一の更新ロジック。乱数は呼び出し側が注入する（本番は暗号論的乱数、テストは mulberry32）。
  * 処理の後、両席にルール処理（リフレッシュとリフレッシュポイント）を行う。
  */
-export function applyAction(game: Game, action: Action, seed: number): Result<Applied, ActionError> {
-  const random = mulberry32(seed);
+export function applyAction(game: Game, action: Action, random: Random): Result<Applied, ActionError> {
   const notes: string[] = [];
   const ctx: Record<Seat, SeatCtx> = {
     0: { label: 'P0', random, notes, points: 0, lossNoted: false },
@@ -137,13 +140,20 @@ export function logLines(a: Action, applied: Applied): string[] {
 
 const ORIENTATION_LABEL: Record<Orientation, string> = { stand: 'スタンド', rest: 'レスト', reverse: 'リバース' };
 
+/**
+ * ログは全員に送るので、非公開ゾーン（手札・山札・ストック）の位置は出さない
+ * （手札の位置から、そのカードをいつ引いたかが分かってしまう。P7 grilling #2）
+ */
+const refLabel = (r: ZoneRef): string =>
+  (PILE_ZONES as readonly string[]).includes(r.zone) && VISIBILITY[r.zone as PileZone] !== 'all' ? r.zone : `${r.zone}[${r.index}]`;
+
 /** ログ用の説明。nextPhase は適用後の Game を見て説明する */
 export function describeAction(a: Action, after?: Game): string {
   const p = `P${actionSeat(a)}`;
   switch (a.type) {
     case 'move': {
       const { from, to } = a.move;
-      return `${p}: ${from.zone}[${from.index}] → ${to.zone}[${to.index}]`;
+      return `${p}: ${refLabel(from)} → ${refLabel(to)}`;
     }
     case 'encore':
       return `${p}: アンコール（ストック ${ENCORE_COST} 枚）`;

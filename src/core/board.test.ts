@@ -1,3 +1,4 @@
+import { mulberry32 } from './rng';
 import { makeCard } from '../testing/fixtures';
 import { applyAction as applyGameAction, type Action } from './actions';
 import { applyMove, emptyBoard, ENCORE_COST, type Board, type Move } from './board';
@@ -6,7 +7,7 @@ import { ok } from './result';
 
 /** 盤面だけを見るテスト用に、Game を経由して適用する */
 const applyAction = (b: Board, a: Action) => {
-  const r = applyGameAction(newGame(b), a, 1);
+  const r = applyGameAction(newGame(b), a, mulberry32(1));
   return r.ok ? ok(r.value.game.players) : r;
 };
 

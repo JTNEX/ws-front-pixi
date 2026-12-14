@@ -31,7 +31,7 @@ export const CLIMAX_POSITION = { x: 125, y: 295, rotation: Math.PI / 2 } as cons
 /**
  * top:  一番上の 1 枚だけを表示
  * fan:  ずらして全枚数を表示
- * 裏向きにするかどうか: faceDown は常に裏、hiddenFromOpponent は相手からだけ裏
+ * 裏向きにするかどうかはレイアウトでは決めない（サーバが送るビューで中身が null のゾーンが裏向き）
  */
 export interface PileLayout {
   readonly x: number;
@@ -40,8 +40,6 @@ export interface PileLayout {
   readonly display: 'top' | 'fan';
   readonly dx: number;
   readonly dy: number;
-  readonly faceDown: boolean;
-  readonly hiddenFromOpponent: boolean;
   readonly showCount: boolean;
   /** データは index 0 が最新（D8）。クロックとレベルは古いものから並べて表示する */
   readonly oldestFirst: boolean;
@@ -52,20 +50,18 @@ const pile = (p: Partial<PileLayout> & Pick<PileLayout, 'x' | 'y'>): PileLayout 
   display: 'top',
   dx: 0,
   dy: 0,
-  faceDown: false,
-  hiddenFromOpponent: false,
   showCount: false,
   oldestFirst: false,
   ...p,
 });
 
 export const PILE_LAYOUT: Readonly<Record<PileZone, PileLayout>> = {
-  deck: pile({ x: 631, y: 180, faceDown: true, showCount: true }),
+  deck: pile({ x: 631, y: 180, showCount: true }),
   waitingRoom: pile({ x: 631, y: 320, showCount: true }),
   resolution: pile({ x: 750, y: 250 }),
-  hand: pile({ x: 200, y: 500, display: 'fan', dx: 100, hiddenFromOpponent: true, showCount: true }),
+  hand: pile({ x: 200, y: 500, display: 'fan', dx: 100, showCount: true }),
   memory: pile({ x: 80, y: 185, rotation: Math.PI / 2 }),
-  stock: pile({ x: -30, y: 310, display: 'fan', dy: 10, rotation: Math.PI / 2, faceDown: true, showCount: true }),
+  stock: pile({ x: -30, y: 310, display: 'fan', dy: 10, rotation: Math.PI / 2, showCount: true }),
   level: pile({ x: 842, y: 455, display: 'fan', dy: -30, rotation: (3 * Math.PI) / 2, showCount: true, oldestFirst: true }),
   clock: pile({ x: 970, y: 415, display: 'fan', dx: 20, showCount: true, oldestFirst: true }),
 };

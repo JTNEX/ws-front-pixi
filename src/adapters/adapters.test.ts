@@ -1,10 +1,13 @@
 import type { Action } from '../core/actions';
 import { emptyBoard, type Move } from '../core/board';
 import { newGame } from '../core/game';
+import { mulberry32 } from '../core/rng';
+import { viewFor } from '../core/view';
 import type { GameListener } from '../core/ports';
 import type { ServerMessage } from '../core/protocol';
 import { makeCard } from '../testing/fixtures';
 import { readConfig } from './config';
+import { makeSecureRandom } from './secureRandom';
 import { LocalGameGateway } from './local/LocalGameGateway';
 import { LocalRoomApi } from './local/LocalRoomApi';
 import { WebSocketGameGateway, type SocketLike } from './ws/WebSocketGameGateway';
@@ -42,19 +45,19 @@ describe('LocalGameGateway', () => {
   const SEED = 7;
 
   test('接続すると snapshot、move は全接続へ配信', () => {
-    const gw = new LocalGameGateway(game, syncSchedule, () => SEED);
+    const gw = new LocalGameGateway(game, syncSchedule, mulberry32(SEED));
     const a = recorder();
     const b = recorder();
     const sa = gw.connect({ roomId: 'r', user, seat: 0 }, a.listener);
     gw.connect({ roomId: 'r', user, seat: 0 }, b.listener);
     sa.sendAction(drawAction);
     expect(a.statuses).toEqual(['connecting', 'open']);
-    expect(a.messages.map((m) => m.type)).toEqual(['snapshot', 'applied']);
-    expect(b.messages.map((m) => m.type)).toEqual(['snapshot', 'applied']);
+    expect(a.messages.map((m) => m.type)).toEqual(['snapshot', 'update']);
+    expect(b.messages.map((m) => m.type)).toEqual(['snapshot', 'update']);
   });
 
   test('不正な move は送信元にだけ error', () => {
-    const gw = new LocalGameGateway(game, syncSchedule, () => SEED);
+    const gw = new LocalGameGateway(game, syncSchedule, mulberry32(SEED));
     const a = recorder();
     const b = recorder();
     const sa = gw.connect({ roomId: 'r', user, seat: 0 }, a.listener);
@@ -62,12 +65,12 @@ describe('LocalGameGateway', () => {
     sa.sendAction(drawAction);
     sa.sendAction(drawAction); // 山札は 1 枚なので 2 回目は失敗
     expect(a.messages.at(-1)?.type).toBe('error');
-    expect(b.messages.map((m) => m.type)).toEqual(['snapshot', 'applied']);
+    expect(b.messages.map((m) => m.type)).toEqual(['snapshot', 'update']);
   });
 
   test('close 後は配信されない（遅延配送中に閉じても）', () => {
     const queue: (() => void)[] = [];
-    const gw = new LocalGameGateway(game, (fn) => queue.push(fn), () => SEED);
+    const gw = new LocalGameGateway(game, (fn) => queue.push(fn), mulberry32(SEED));
     const a = recorder();
     const s = gw.connect({ roomId: 'r', user, seat: 0 }, a.listener);
     s.close();
@@ -78,7 +81,7 @@ describe('LocalGameGateway', () => {
 
   test('接続直後に別の接続が move しても二重適用されない（snapshot は接続時点で確定）', () => {
     const queue: (() => void)[] = [];
-    const gw = new LocalGameGateway(game, (fn) => queue.push(fn), () => SEED);
+    const gw = new LocalGameGateway(game, (fn) => queue.push(fn), mulberry32(SEED));
     const a = recorder();
     const late = recorder();
     const sa = gw.connect({ roomId: 'r', user, seat: 0 }, a.listener);
@@ -88,12 +91,13 @@ describe('LocalGameGateway', () => {
     const snap = late.messages[0];
     expect(snap.type).toBe('snapshot');
     if (snap.type !== 'snapshot') return;
-    expect(snap.game.players[0].piles.deck).toHaveLength(1); // move 前の盤面
-    expect(late.messages[1]).toEqual({ type: 'applied', action: drawAction, seed: SEED });
+    expect(snap.game.players[0].piles.deck.count).toBe(1); // move 前の盤面
+    const upd = late.messages[1];
+    expect(upd.type === 'update' && upd.log[0]).toBe('P0: deck → hand');
   });
 
   test('自分の席以外・観戦者の move は拒否', () => {
-    const gw = new LocalGameGateway(game, syncSchedule, () => SEED);
+    const gw = new LocalGameGateway(game, syncSchedule, mulberry32(SEED));
     const p1 = recorder();
     const obs = recorder();
     gw.connect({ roomId: 'r', user, seat: 1 }, p1.listener).sendAction(drawAction);
@@ -102,12 +106,72 @@ describe('LocalGameGateway', () => {
     expect(obs.messages.at(-1)).toMatchObject({ type: 'error' });
   });
 
+  describe('隠蔽情報（席ごとのビュー）', () => {
+    const secret = makeCard({ name: 'ヒミツの手札' });
+    const deckCard = makeCard({ name: 'ヒミツの山札' });
+    const stockCard = makeCard({ name: 'ヒミツのストック' });
+    const hidden = () => {
+      const b = emptyBoard();
+      return newGame({ ...b, 0: { ...b[0], piles: { ...b[0].piles, hand: [secret], deck: [deckCard, makeCard()], stock: [stockCard] } } });
+    };
+    const connectAll = () => {
+      const gw = new LocalGameGateway(hidden, syncSchedule, mulberry32(SEED));
+      const p0 = recorder();
+      const p1 = recorder();
+      const obs = recorder();
+      const s0 = gw.connect({ roomId: 'r', user, seat: 0 }, p0.listener);
+      gw.connect({ roomId: 'r', user, seat: 1 }, p1.listener);
+      gw.connect({ roomId: 'r', user, seat: 'observer' }, obs.listener);
+      return { s0, p0, p1, obs };
+    };
+    const raw = (r: ReturnType<typeof recorder>) => JSON.stringify(r.messages);
+
+    test('相手と観戦者には手札・山札・ストックの中身も instanceId も送らない', () => {
+      const { s0, p0, p1, obs } = connectAll();
+      s0.sendAction({ type: 'shuffleDeck', seat: 0 });
+      for (const r of [p1, obs]) {
+        for (const c of [secret, deckCard, stockCard]) {
+          expect(raw(r)).not.toContain(c.instanceId);
+          expect(raw(r)).not.toContain(c.name);
+        }
+        expect(r.messages.map((m) => m.type)).toEqual(['snapshot', 'update']);
+      }
+      // 自分の手札だけは見える。自分の山札とストックも中身は見えない
+      expect(raw(p0)).toContain(secret.instanceId);
+      expect(raw(p0)).not.toContain(deckCard.instanceId);
+      expect(raw(p0)).not.toContain(stockCard.instanceId);
+    });
+
+    test('枚数は全員に見える', () => {
+      const { p1 } = connectAll();
+      const snap = p1.messages[0];
+      if (snap.type !== 'snapshot') throw new Error('snapshot ではない');
+      expect(snap.game.viewer).toBe(1);
+      expect(snap.game.players[0].piles.hand).toEqual({ count: 1, cards: null });
+      expect(snap.game.players[0].piles.deck).toEqual({ count: 2, cards: null });
+      expect(snap.game.players[0].piles.stock).toEqual({ count: 1, cards: null });
+    });
+
+    test('seed はどの接続にも送らない', () => {
+      const { s0, p0, p1 } = connectAll();
+      s0.sendAction({ type: 'shuffleDeck', seat: 0 });
+      for (const r of [p0, p1]) expect(raw(r)).not.toContain('seed');
+    });
+  });
+
+  test('既定の乱数は暗号論的乱数（なければ黙って予測可能な乱数に落とさず例外）', () => {
+    const r = makeSecureRandom((a) => a.fill(0xffffffff));
+    expect(r()).toBeLessThan(1);
+    expect(makeSecureRandom((a) => a.fill(0))()).toBe(0);
+    expect(() => makeSecureRandom(undefined)()).toThrow('暗号論的乱数');
+  });
+
   test('部屋ごとに盤面が独立', () => {
-    const gw = new LocalGameGateway(game, syncSchedule, () => SEED);
+    const gw = new LocalGameGateway(game, syncSchedule, mulberry32(SEED));
     const a = recorder();
     gw.connect({ roomId: 'r1', user, seat: 0 }, recorder().listener).sendAction(drawAction);
     gw.connect({ roomId: 'r2', user, seat: 0 }, a.listener).sendAction(drawAction);
-    expect(a.messages.at(-1)?.type).toBe('applied');
+    expect(a.messages.at(-1)?.type).toBe('update');
   });
 });
 
@@ -159,9 +223,10 @@ describe('WebSocketGameGateway', () => {
   test('受信を検証し、不正なものは notice にする', () => {
     const { socket, messages, notices } = setup();
     socket.open();
-    socket.receive(JSON.stringify({ type: 'applied', action: drawAction, seed: 3 }));
+    const update = { type: 'update', game: viewFor(newGame(emptyBoard()), 0), log: ['x'] };
+    socket.receive(JSON.stringify(update));
     socket.receive('{"type":"init"}');
-    expect(messages).toEqual([{ type: 'applied', action: drawAction, seed: 3 }]);
+    expect(messages).toEqual([update]);
     expect(notices[0]).toContain('未知のメッセージ種別');
   });
 

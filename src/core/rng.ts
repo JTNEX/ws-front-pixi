@@ -1,10 +1,14 @@
 /**
- * 決定的な乱数。core は純粋関数のままにするため、乱数は必ず seed から作る。
- * seed は権威側（サーバ）が決め、全クライアントが同じ seed で同じ結果を再現する。
+ * 乱数。core は乱数源を持たず、呼び出し側（権威側）が Random を注入する。
+ * 本番は暗号論的乱数を使う。mulberry32 は状態が 32bit しかなく、公開されたカードから総当たりで
+ * シャッフル結果を復元できるので、テストと再現用にだけ使う（P7 grilling #1）。
  */
 
+/** [0, 1) の一様乱数を返す関数 */
+export type Random = () => number;
+
 /** mulberry32: 32bit seed から [0, 1) の数列を返す小さな PRNG */
-export function mulberry32(seed: number): () => number {
+export function mulberry32(seed: number): Random {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -16,7 +20,7 @@ export function mulberry32(seed: number): () => number {
 }
 
 /** Fisher–Yates。入力は変更しない。 */
-export function shuffled<T>(items: readonly T[], random: () => number): T[] {
+export function shuffled<T>(items: readonly T[], random: Random): T[] {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
@@ -25,4 +29,3 @@ export function shuffled<T>(items: readonly T[], random: () => number): T[] {
   return out;
 }
 
-export const isSeed = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 0xffffffff;

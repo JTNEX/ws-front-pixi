@@ -1,13 +1,12 @@
-import { applyAction, describeActionError, logLines } from './actions';
-import type { Game } from './game';
 import type { ServerMessage } from './protocol';
+import type { GameView } from './view';
 
 export type ConnectionStatus = 'connecting' | 'open' | 'closed';
 
 export interface GameState {
   readonly status: ConnectionStatus;
-  /** snapshot を受け取るまでは null */
-  readonly game: Game | null;
+  /** この席から見える盤面。snapshot を受け取るまでは null（クライアントは全情報の Game を持たない） */
+  readonly game: GameView | null;
   readonly log: readonly string[];
 }
 
@@ -35,12 +34,8 @@ export function gameReducer(state: GameState, event: GameEvent): GameState {
           return appendLog({ ...state, game: m.game }, '盤面を受信しました');
         case 'error':
           return appendLog(state, `サーバ: ${m.message}`);
-        case 'applied': {
-          if (!state.game) return appendLog(state, '盤面の受信前に操作を受け取りました');
-          const r = applyAction(state.game, m.action, m.seed);
-          if (!r.ok) return appendLog(state, `操作を適用できません: ${describeActionError(r.error)}`);
-          return appendLog({ ...state, game: r.value.game }, ...logLines(m.action, r.value));
-        }
+        case 'update':
+          return appendLog({ ...state, game: m.game }, ...m.log);
       }
     }
   }

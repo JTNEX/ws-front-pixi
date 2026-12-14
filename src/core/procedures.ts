@@ -1,6 +1,6 @@
 /**
  * ヴァイスシュヴァルツの定型処理（ドロー・ダメージ・レベルアップなど）と、ルール処理としてのリフレッシュ。
- * すべて PlayerBoard 単位の純粋関数で、乱数は SeatCtx の random（seed から作る）だけを使う。
+ * すべて PlayerBoard 単位の関数で、乱数は SeatCtx の random（権威側が注入する）だけを使う。
  */
 import { err, ok, type Result } from './result';
 import { isClimax, type Card } from './card';
@@ -166,6 +166,6 @@ export function levelUp(pb: PlayerBoard, id: string, c: SeatCtx): Result<PlayerB
   return ok(cur);
 }
 
-/** レベルアップ待ちか（UI 表示用） */
-export const needsLevelUp = (pb: PlayerBoard): boolean => pb.piles.clock.length >= LEVEL_UP_THRESHOLD;
-export const levelUpCandidates = (pb: PlayerBoard): readonly Card[] => pb.piles.clock.slice(-LEVEL_UP_THRESHOLD);
+/** レベルアップ待ちか（UI 表示用。クロックは公開情報なので、ビューからも呼べるようクロックだけを受け取る） */
+export const needsLevelUp = (clock: readonly Card[]): boolean => clock.length >= LEVEL_UP_THRESHOLD;
+export const levelUpCandidates = (clock: readonly Card[]): readonly Card[] => clock.slice(-LEVEL_UP_THRESHOLD);

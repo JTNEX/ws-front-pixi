@@ -1,3 +1,4 @@
+import { mulberry32 } from './rng';
 import { makeCard } from '../testing/fixtures';
 import { applyAction, type Action } from './actions';
 import { emptyBoard, PILE_ZONES, SEATS, type Board, type PlayerBoard, type Seat } from './board';
@@ -16,7 +17,7 @@ function gameWith(p0: Partial<Record<keyof PlayerBoard['piles'], Card[]>> & { st
 }
 
 function apply(g: Game, a: Action, seed = 1) {
-  const r = applyAction(g, a, seed);
+  const r = applyAction(g, a, mulberry32(seed));
   if (!r.ok) throw new Error(JSON.stringify(r.error));
   return r.value;
 }
@@ -58,7 +59,7 @@ describe('damage（防御側が自分の席に送る）', () => {
   });
 
   test('山札も控え室も空ならエラーにせず、処理できた分を適用して敗北条件を知らせる', () => {
-    const r = applyAction(gameWith({ deck: [ch('a')] }), { type: 'damage', seat: 0, amount: 3 }, 1);
+    const r = applyAction(gameWith({ deck: [ch('a')] }), { type: 'damage', seat: 0, amount: 3 }, mulberry32(1));
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.value.game.players[0].piles.clock).toHaveLength(1);
@@ -66,7 +67,7 @@ describe('damage（防御側が自分の席に送る）', () => {
   });
 
   test('不正な量はエラー', () => {
-    expect(applyAction(gameWith({ deck: [ch()] }), { type: 'damage', seat: 0, amount: 0 }, 1)).toMatchObject({ ok: false, error: { kind: 'invalid-count' } });
+    expect(applyAction(gameWith({ deck: [ch()] }), { type: 'damage', seat: 0, amount: 0 }, mulberry32(1))).toMatchObject({ ok: false, error: { kind: 'invalid-count' } });
   });
 });
 
@@ -87,11 +88,11 @@ describe('ドロー・クロック・トリガー・ストック', () => {
 
   test('payStock: 足りなければ拒否、払ったカードは控え室へ', () => {
     const g = gameWith({ deck: [ch()], stock: [ch('s1'), ch('s2')] });
-    expect(applyAction(g, { type: 'payStock', seat: 0, count: 3 }, 1)).toMatchObject({ ok: false, error: { kind: 'insufficient-stock' } });
+    expect(applyAction(g, { type: 'payStock', seat: 0, count: 3 }, mulberry32(1))).toMatchObject({ ok: false, error: { kind: 'insufficient-stock' } });
     expect(ids(apply(g, { type: 'payStock', seat: 0, count: 2 }).game.players[0].piles.waitingRoom)).toEqual(['s2', 's1']);
   });
 
-  test('同じ seed のシャッフルは同じ結果（全クライアントで再現できる）', () => {
+  test('同じ乱数列なら同じ結果（テストで固定できる）', () => {
     const deck = Array.from({ length: 20 }, (_, i) => ch(`${i}`));
     const g = gameWith({ deck });
     const a = apply(g, { type: 'shuffleDeck', seat: 0 }, 99).game.players[0].piles.deck;
@@ -106,7 +107,7 @@ describe('ドロー・クロック・トリガー・ストック', () => {
     const { game } = apply(g, { type: 'mulligan', seat: 0, instanceIds: [h.instanceId] });
     expect(ids(game.players[0].piles.hand)).toEqual(['n']);
     expect(game.players[0].piles.waitingRoom).toEqual([h]);
-    expect(applyAction({ ...g, turn: { ...g.turn, phase: 'main' } }, { type: 'mulligan', seat: 0, instanceIds: [] }, 1)).toMatchObject({
+    expect(applyAction({ ...g, turn: { ...g.turn, phase: 'main' } }, { type: 'mulligan', seat: 0, instanceIds: [] }, mulberry32(1))).toMatchObject({
       ok: false,
       error: { kind: 'wrong-phase' },
     });
@@ -118,7 +119,7 @@ describe('levelUp', () => {
     // index 0 が最新: n1, n2 が新しく、o1..o7 が古い 7 枚
     const clock = [ch('n1'), ch('n2'), ...Array.from({ length: 7 }, (_, i) => ch(`o${i + 1}`))];
     const g = gameWith({ deck: [ch()], clock });
-    expect(applyAction(g, { type: 'levelUp', seat: 0, instanceId: clock[0].instanceId }, 1)).toMatchObject({
+    expect(applyAction(g, { type: 'levelUp', seat: 0, instanceId: clock[0].instanceId }, mulberry32(1))).toMatchObject({
       ok: false,
       error: { kind: 'not-level-up-candidate' },
     });
@@ -130,7 +131,7 @@ describe('levelUp', () => {
   });
 
   test('7 枚未満はできない', () => {
-    expect(applyAction(gameWith({ deck: [ch()], clock: [ch()] }), { type: 'levelUp', seat: 0, instanceId: 'x' }, 1)).toMatchObject({
+    expect(applyAction(gameWith({ deck: [ch()], clock: [ch()] }), { type: 'levelUp', seat: 0, instanceId: 'x' }, mulberry32(1))).toMatchObject({
       ok: false,
       error: { kind: 'level-up-unavailable' },
     });
@@ -139,7 +140,7 @@ describe('levelUp', () => {
 
 describe('フェイズ遷移', () => {
   test('ターンプレイヤー以外は進められない', () => {
-    expect(applyAction(gameWith({ deck: [ch()] }), { type: 'nextPhase', seat: 1 }, 1)).toMatchObject({ ok: false, error: { kind: 'not-your-turn', active: 0 } });
+    expect(applyAction(gameWith({ deck: [ch()] }), { type: 'nextPhase', seat: 1 }, mulberry32(1))).toMatchObject({ ok: false, error: { kind: 'not-your-turn', active: 0 } });
   });
 
   test('準備 → スタンド（レストのキャラをスタンド）→ ドロー（1 枚引く）', () => {
@@ -220,7 +221,7 @@ describe('不変条件', () => {
       if (p.piles.clock.length >= 7) candidates.push({ type: 'levelUp', seat: 0, instanceId: p.piles.clock[p.piles.clock.length - 1].instanceId });
       const enc = Object.keys(p.encoreSlots);
       if (enc.length > 0) candidates.push({ type: 'encore', seat: 0, instanceId: pick(enc) });
-      const r = applyAction(g, pick(candidates), rnd(1000));
+      const r = applyAction(g, pick(candidates), mulberry32(rnd(1000)));
       if (r.ok) g = r.value.game;
       expect(allIds(g)).toEqual(before);
     }
@@ -230,23 +231,23 @@ describe('不変条件', () => {
 describe('準備フェイズのマリガン', () => {
   test('両者のマリガン（0 枚でも可）が済むまで準備から進めない', () => {
     let g = gameWith({ deck: [ch(), ch()] }, 'setup');
-    expect(applyAction(g, { type: 'nextPhase', seat: 0 }, 1)).toEqual({ ok: false, error: { kind: 'opponent-not-ready', waiting: 0 } });
+    expect(applyAction(g, { type: 'nextPhase', seat: 0 }, mulberry32(1))).toEqual({ ok: false, error: { kind: 'opponent-not-ready', waiting: 0 } });
     g = apply(g, { type: 'mulligan', seat: 0, instanceIds: [] }).game;
-    expect(applyAction(g, { type: 'nextPhase', seat: 0 }, 1)).toEqual({ ok: false, error: { kind: 'opponent-not-ready', waiting: 1 } });
+    expect(applyAction(g, { type: 'nextPhase', seat: 0 }, mulberry32(1))).toEqual({ ok: false, error: { kind: 'opponent-not-ready', waiting: 1 } });
     g = apply(g, { type: 'mulligan', seat: 1, instanceIds: [] }).game;
-    expect(applyAction(g, { type: 'nextPhase', seat: 0 }, 1).ok).toBe(true);
+    expect(applyAction(g, { type: 'nextPhase', seat: 0 }, mulberry32(1)).ok).toBe(true);
   });
 
   test('マリガンは 1 人 1 回、準備フェイズのみ', () => {
     let g = gameWith({ deck: [ch(), ch()], hand: [ch('h1')] }, 'setup');
     g = apply(g, { type: 'mulligan', seat: 0, instanceIds: [] }).game;
-    expect(applyAction(g, { type: 'mulligan', seat: 0, instanceIds: ['h1'] }, 1)).toMatchObject({ ok: false, error: { kind: 'already-mulliganed' } });
+    expect(applyAction(g, { type: 'mulligan', seat: 0, instanceIds: ['h1'] }, mulberry32(1))).toMatchObject({ ok: false, error: { kind: 'already-mulliganed' } });
     const main = gameWith({ deck: [ch()], hand: [ch('h1')] }, 'main');
-    expect(applyAction(main, { type: 'mulligan', seat: 0, instanceIds: [] }, 1)).toMatchObject({ ok: false, error: { kind: 'wrong-phase' } });
+    expect(applyAction(main, { type: 'mulligan', seat: 0, instanceIds: [] }, mulberry32(1))).toMatchObject({ ok: false, error: { kind: 'wrong-phase' } });
   });
 
   test('同じカードを 2 回指定したら duplicate-ids（手札にないとは言わない）', () => {
     const g = gameWith({ deck: [ch(), ch()], hand: [ch('h1')] }, 'setup');
-    expect(applyAction(g, { type: 'mulligan', seat: 0, instanceIds: ['h1', 'h1'] }, 1)).toMatchObject({ ok: false, error: { kind: 'duplicate-ids' } });
+    expect(applyAction(g, { type: 'mulligan', seat: 0, instanceIds: ['h1', 'h1'] }, mulberry32(1))).toMatchObject({ ok: false, error: { kind: 'duplicate-ids' } });
   });
 });

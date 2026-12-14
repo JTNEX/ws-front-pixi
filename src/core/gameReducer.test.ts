@@ -1,48 +1,36 @@
 import { makeCard } from '../testing/fixtures';
-import { emptyBoard, type Move } from './board';
+import { emptyBoard } from './board';
 import { newGame } from './game';
 import { gameReducer, initialGameState, type GameState } from './gameReducer';
+import { viewFor } from './view';
 
 const deckBoard = () => {
   const b = emptyBoard();
   return { ...b, 0: { ...b[0], piles: { ...b[0].piles, deck: [makeCard(), makeCard()] } } };
 };
-const draw: Move = { seat: 0, from: { zone: 'deck', index: 0 }, to: { zone: 'hand', index: 0 } };
+const view = viewFor(newGame(deckBoard()), 0);
 
-const withBoard = (): GameState => gameReducer(initialGameState, { type: 'server', message: { type: 'snapshot', game: newGame(deckBoard()) } });
+const withBoard = (): GameState => gameReducer(initialGameState, { type: 'server', message: { type: 'snapshot', game: view } });
 
-test('snapshot で盤面を置き換える', () => {
+test('snapshot で盤面（自分の席のビュー）を置き換える', () => {
   const s = withBoard();
-  expect(s.game?.players[0].piles.deck).toHaveLength(2);
+  expect(s.game?.players[0].piles.deck).toEqual({ count: 2, cards: null });
 });
 
-test('applied を applyAction で適用する', () => {
-  const s = gameReducer(withBoard(), { type: 'server', message: { type: 'applied', action: { type: 'move', move: draw }, seed: 1 } });
-  expect(s.game?.players[0].piles.hand).toHaveLength(1);
-  expect(s.log.at(-1)).toContain('deck[0] → hand[0]');
+test('update で盤面を置き換え、サーバのログを追加する', () => {
+  const next = { ...view, turn: { ...view.turn, number: 2 } };
+  const s = gameReducer(withBoard(), { type: 'server', message: { type: 'update', game: next, log: ['P0: 1 枚ドロー', '補足'] } });
+  expect(s.game).toBe(next);
+  expect(s.log.slice(-2)).toEqual(['P0: 1 枚ドロー', '補足']);
 });
 
-test('不正な move では game の参照が変わらず、ログに残る', () => {
+test('error は盤面を変えずにログに残す', () => {
   const before = withBoard();
-  const bad: Move = { seat: 0, from: { zone: 'hand', index: 0 }, to: { zone: 'deck', index: 0 } };
-  const after = gameReducer(before, { type: 'server', message: { type: 'applied', action: { type: 'move', move: bad }, seed: 1 } });
+  const after = gameReducer(before, { type: 'server', message: { type: 'error', message: 'だめ' } });
   expect(after.game).toBe(before.game);
-  expect(after.log.at(-1)).toContain('適用できません');
-});
-
-test('盤面受信前の applied は無視してログに残す', () => {
-  const s = gameReducer(initialGameState, { type: 'server', message: { type: 'applied', action: { type: 'move', move: draw }, seed: 1 } });
-  expect(s.game).toBeNull();
-  expect(s.log).toHaveLength(1);
+  expect(after.log.at(-1)).toBe('サーバ: だめ');
 });
 
 test('同じ status なら同一参照を返す', () => {
   expect(gameReducer(initialGameState, { type: 'status', status: 'connecting' })).toBe(initialGameState);
-});
-
-test('詳細を出す操作（ダメージなど）は説明の行を重複させない', () => {
-  const s = gameReducer(withBoard(), { type: 'server', message: { type: 'applied', action: { type: 'damage', seat: 0, amount: 1 }, seed: 1 } });
-  const added = s.log.slice(withBoard().log.length);
-  expect(added).toHaveLength(1);
-  expect(added[0]).toMatch(/^P0: ダメージ 1 → /);
 });

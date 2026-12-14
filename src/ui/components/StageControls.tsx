@@ -1,26 +1,21 @@
 import type { Action } from '../../core/actions';
-import {
-  ENCORE_COST,
-  ORIENTATIONS,
-  type Orientation,
-  type PlayerBoard,
-  type Seat,
-} from '../../core/board';
+import { ENCORE_COST, ORIENTATIONS, type Orientation, type Seat } from '../../core/board';
+import { visibleCards, type PlayerView } from '../../core/view';
 
 const LABEL: Record<Orientation, string> = { stand: 'スタンド', rest: 'レスト', reverse: 'リバース' };
 
 interface Props {
   seat: Seat;
-  board: PlayerBoard;
+  board: PlayerView;
   onAction: (action: Action) => void;
 }
 
 /** 舞台のキャラの向きの変更と、基本のアンコール（ストック 3 枚）の操作 */
 export function StageControls({ seat, board, onAction }: Props) {
   const encorable = Object.entries(board.encoreSlots)
-    .map(([instanceId, slot]) => ({ slot, card: board.piles.waitingRoom.find((c) => c.instanceId === instanceId) }))
+    .map(([instanceId, slot]) => ({ slot, card: visibleCards(board.piles.waitingRoom).find((c) => c.instanceId === instanceId) }))
     .filter((e): e is { slot: number; card: NonNullable<typeof e.card> } => e.card !== undefined);
-  const canPay = board.piles.stock.length >= ENCORE_COST;
+  const canPay = board.piles.stock.count >= ENCORE_COST;
 
   return (
     <div>
@@ -47,7 +42,7 @@ export function StageControls({ seat, board, onAction }: Props) {
       </fieldset>
       {encorable.length > 0 && (
         <fieldset style={{ display: 'inline-block' }}>
-          <legend>アンコール（ストック {ENCORE_COST} 枚・現在 {board.piles.stock.length} 枚）</legend>
+          <legend>アンコール（ストック {ENCORE_COST} 枚・現在 {board.piles.stock.count} 枚）</legend>
           {encorable.map(({ slot, card }) => (
             <button
               key={card.instanceId}

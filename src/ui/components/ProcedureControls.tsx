@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import type { Action } from '../../core/actions';
 import type { Seat } from '../../core/board';
-import { PHASE_LABEL, type Game } from '../../core/game';
+import { PHASE_LABEL } from '../../core/game';
 import { levelUpCandidates, MAX_COUNT, needsLevelUp } from '../../core/procedures';
+import { visibleCards, type GameView } from '../../core/view';
 
 interface Props {
   seat: Seat;
-  game: Game;
+  /** 自分の席から見えるビュー（自分の手札は見えるが、山札とストックは枚数だけ） */
+  game: GameView;
   onAction: (action: Action) => void;
 }
 
@@ -43,7 +45,8 @@ export function ProcedureControls({ seat, game, onAction }: Props) {
   const damageCount = parseCount(damageRaw);
   const [clockId, setClockId] = useState('');
   const [mulliganIds, setMulliganIds] = useState<string[]>([]);
-  const hand = me.piles.hand;
+  const hand = visibleCards(me.piles.hand);
+  const clock = visibleCards(me.piles.clock);
   const selectedMulligan = mulliganIds.filter((id) => hand.some((c) => c.instanceId === id));
   const clockTarget = hand.some((c) => c.instanceId === clockId) ? clockId : hand[0]?.instanceId ?? '';
 
@@ -105,7 +108,7 @@ export function ProcedureControls({ seat, game, onAction }: Props) {
         <CountInput label="払うストックの枚数" value={payRaw} onChange={setPayRaw} />
         <button
           type="button"
-          disabled={payCount === null || me.piles.stock.length < payCount}
+          disabled={payCount === null || me.piles.stock.count < payCount}
           onClick={() => payCount !== null && onAction({ type: 'payStock', seat, count: payCount })}
         >
           ストックを払う
@@ -130,10 +133,10 @@ export function ProcedureControls({ seat, game, onAction }: Props) {
         </button>
       </fieldset>
 
-      {needsLevelUp(me) && (
+      {needsLevelUp(clock) && (
         <fieldset role="alert" style={{ borderColor: 'crimson' }}>
           <legend>レベルアップ待ち（クロックの古い 7 枚から 1 枚を選ぶ）</legend>
-          {levelUpCandidates(me).map((c) => (
+          {levelUpCandidates(clock).map((c) => (
             <button key={c.instanceId} type="button" onClick={() => onAction({ type: 'levelUp', seat, instanceId: c.instanceId })}>
               {c.name}
             </button>

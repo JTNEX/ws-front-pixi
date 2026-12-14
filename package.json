@@ -163,6 +163,35 @@
                     "axios"
                   ],
                   "message": "ui は adapters を直接使わず useServices() 経由で ports を使うこと（D6）"
+                },
+                {
+                  "group": [
+                    "**/core/room",
+                    "**/core/rng"
+                  ],
+                  "message": "権威側（サーバ）の処理と乱数は ui から使わない。ui は受け取った GameView を表示するだけ（P7 E1）"
+                },
+                {
+                  "group": [
+                    "**/core/actions"
+                  ],
+                  "importNames": [
+                    "applyAction",
+                    "logLines"
+                  ],
+                  "message": "ui は applyAction を再生しない（隠蔽情報と乱数は権威側だけが持つ。P7 E1）"
+                },
+                {
+                  "group": [
+                    "**/core/game"
+                  ],
+                  "importNames": [
+                    "Game",
+                    "newGame",
+                    "nextPhase",
+                    "withPlayer"
+                  ],
+                  "message": "ui は全情報の Game を扱わない。core/view の GameView を使う（P7 E3）"
                 }
               ]
             }
