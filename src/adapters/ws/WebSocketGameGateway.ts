@@ -35,8 +35,10 @@ export class WebSocketGameGateway implements GameGateway {
       if (closed) return;
       if (typeof ev.data !== 'string') return listener.onNotice('文字列以外のメッセージを無視しました');
       const r = parseServerMessage(ev.data);
-      if (r.ok) listener.onMessage(r.value);
-      else listener.onNotice(`受信エラー: ${r.error}`);
+      if (!r.ok) return listener.onNotice(`受信エラー: ${r.error}`);
+      // 別の席のビューが届いたら表示しない（サーバのバグで他人の手札を見せない）
+      if (r.value.type !== 'error' && r.value.game.viewer !== seat) return listener.onNotice('受信エラー: 別の席のビューを受信しました');
+      listener.onMessage(r.value);
     };
     socket.onclose = () => {
       if (!closed) listener.onStatus('closed');

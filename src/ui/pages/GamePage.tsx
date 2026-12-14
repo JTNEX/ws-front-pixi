@@ -21,6 +21,9 @@ export function GamePage() {
   const { user, error } = useCurrentUser();
   const { state, perform } = useGame(roomId, user, seat ?? 'observer');
 
+  // 要求した席のビューだけを表示する（席を切り替えた直後に、前の席のビューを出さない）
+  const game = state.game && state.game.viewer === (seat ?? 'observer') ? state.game : null;
+
   if (error) return <p role="alert">ユーザー情報を取得できません: {error}</p>;
 
   return (
@@ -37,12 +40,12 @@ export function GamePage() {
               </Link>
             ))}
         </p>
-        {state.game ? <BoardStage board={state.game.players} viewpoint={seat ?? 0} /> : <p>盤面を待っています…</p>}
+        {game ? <BoardStage board={game.players} viewpoint={seat ?? 0} /> : <p>盤面を待っています…</p>}
         {seat !== null && (
           <>
             <MoveControls seat={seat} onMove={(move) => perform({ type: 'move', move })} />
-            {state.game && <ProcedureControls seat={seat} game={state.game} onAction={perform} />}
-            {state.game && <StageControls seat={seat} board={state.game.players[seat]} onAction={perform} />}
+            {game && <ProcedureControls seat={seat} game={game} onAction={perform} />}
+            {game && <StageControls seat={seat} board={game.players[seat]} onAction={perform} />}
           </>
         )}
       </div>

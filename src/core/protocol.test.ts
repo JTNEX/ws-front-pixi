@@ -26,6 +26,12 @@ describe('parseServerMessage', () => {
     expect(parseServerMessage(snapshot(base())).ok).toBe(true);
   });
 
+  test.each([1, 'observer'] as const)('視点 %p のビューも受理する', (viewer) => {
+    const b = emptyBoard();
+    const withCards = { ...b, 0: { ...b[0], piles: { ...b[0].piles, deck: [makeCard()], hand: [makeCard()] } } };
+    expect(parseServerMessage(snapshot(JSON.parse(JSON.stringify(viewFor(newGame(withCards), viewer))))).ok).toBe(true);
+  });
+
   test('update は盤面とログを受理する', () => {
     const r = parseServerMessage(JSON.stringify({ type: 'update', game: base(), log: ['a', 'b'] }));
     expect(r.ok && r.value.type === 'update' && r.value.log).toEqual(['a', 'b']);

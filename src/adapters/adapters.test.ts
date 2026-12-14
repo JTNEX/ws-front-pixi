@@ -93,7 +93,7 @@ describe('LocalGameGateway', () => {
     if (snap.type !== 'snapshot') return;
     expect(snap.game.players[0].piles.deck.count).toBe(1); // move 前の盤面
     const upd = late.messages[1];
-    expect(upd.type === 'update' && upd.log[0]).toBe('P0: deck → hand');
+    expect(upd.type === 'update' && upd.log[0]).toBe('P0: deck[0] → hand');
   });
 
   test('自分の席以外・観戦者の move は拒否', () => {
@@ -137,9 +137,11 @@ describe('LocalGameGateway', () => {
         expect(r.messages.map((m) => m.type)).toEqual(['snapshot', 'update']);
       }
       // 自分の手札だけは見える。自分の山札とストックも中身は見えない
-      expect(raw(p0)).toContain(secret.instanceId);
-      expect(raw(p0)).not.toContain(deckCard.instanceId);
-      expect(raw(p0)).not.toContain(stockCard.instanceId);
+      expect(raw(p0)).toContain(secret.name);
+      expect(raw(p0)).not.toContain(deckCard.name);
+      expect(raw(p0)).not.toContain(stockCard.name);
+      // 開始時に非公開ゾーンの ID は不透明なものに振り直される（デッキリスト上の位置を読ませない）
+      expect(raw(p0)).not.toContain(JSON.stringify(secret.instanceId));
     });
 
     test('枚数は全員に見える', () => {
@@ -157,6 +159,52 @@ describe('LocalGameGateway', () => {
       s0.sendAction({ type: 'shuffleDeck', seat: 0 });
       for (const r of [p0, p1]) expect(raw(r)).not.toContain('seed');
     });
+  });
+
+  test('同じ listener で 2 回つないでも別の接続として扱う（片方を閉じてももう片方に届く）', () => {
+    const gw = new LocalGameGateway(game, syncSchedule, mulberry32(SEED));
+    const a = recorder();
+    const first = gw.connect({ roomId: 'r', user, seat: 0 }, a.listener);
+    gw.connect({ roomId: 'r', user, seat: 1 }, a.listener);
+    first.close();
+    gw.connect({ roomId: 'r', user, seat: 0 }, recorder().listener).sendAction(drawAction);
+    const last = a.messages.at(-1);
+    expect(last?.type === 'update' && last.game.viewer).toBe(1);
+  });
+
+  test('乱数源がなくても例外をハンドラまで飛ばさず、本人に error を返す', () => {
+    const broken = () => {
+      throw new Error('乱数なし');
+    };
+    const threeCards = () => {
+      const b = emptyBoard();
+      return newGame({ ...b, 0: { ...b[0], piles: { ...b[0].piles, deck: [makeCard(), makeCard(), makeCard()] } } });
+    };
+    const gw = new LocalGameGateway(threeCards, syncSchedule, mulberry32(SEED));
+    const a = recorder();
+    const s = gw.connect({ roomId: 'r', user, seat: 0 }, a.listener);
+    // 部屋を作った後で乱数が壊れた場合（シャッフルには 2 枚以上が要る）
+    (gw as unknown as { random: () => number }).random = broken;
+    expect(() => s.sendAction({ type: 'shuffleDeck', seat: 0 })).not.toThrow();
+    expect(a.messages.at(-1)).toMatchObject({ type: 'error', message: expect.stringContaining('乱数なし') });
+    // 部屋を作れない場合も例外にしない
+    const gw2 = new LocalGameGateway(threeCards, syncSchedule, broken);
+    const b = recorder();
+    expect(() => gw2.connect({ roomId: 'r', user, seat: 0 }, b.listener)).not.toThrow();
+    expect(b.notices[0]).toContain('ゲームを開始できません');
+  });
+
+  test('配信するビューは複製（受け手が書き換えても権威側は壊れない）', () => {
+    const gw = new LocalGameGateway(game, syncSchedule, mulberry32(SEED));
+    const a = recorder();
+    gw.connect({ roomId: 'r', user, seat: 0 }, a.listener);
+    const snap = a.messages[0];
+    if (snap.type !== 'snapshot') throw new Error('snapshot ではない');
+    (snap.game.players[0].stage as unknown[])[0] = 'こわす';
+    const b = recorder();
+    gw.connect({ roomId: 'r', user, seat: 0 }, b.listener);
+    const again = b.messages[0];
+    expect(again.type === 'snapshot' && again.game.players[0].stage[0]).toBeNull();
   });
 
   test('既定の乱数は暗号論的乱数（なければ黙って予測可能な乱数に落とさず例外）', () => {
@@ -228,6 +276,14 @@ describe('WebSocketGameGateway', () => {
     socket.receive('{"type":"init"}');
     expect(messages).toEqual([update]);
     expect(notices[0]).toContain('未知のメッセージ種別');
+  });
+
+  test('別の席のビューは表示に渡さない', () => {
+    const { socket, messages, notices } = setup(); // seat 0 で接続
+    socket.open();
+    socket.receive(JSON.stringify({ type: 'snapshot', game: viewFor(newGame(emptyBoard()), 1) }));
+    expect(messages).toEqual([]);
+    expect(notices[0]).toContain('別の席のビュー');
   });
 
   test('CONNECTING 中の close は send しない（B11）', () => {

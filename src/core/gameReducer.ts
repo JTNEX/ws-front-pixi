@@ -24,7 +24,9 @@ const appendLog = (s: GameState, ...lines: string[]): GameState => ({ ...s, log:
 export function gameReducer(state: GameState, event: GameEvent): GameState {
   switch (event.type) {
     case 'status':
-      return state.status === event.status ? state : { ...state, status: event.status };
+      if (state.status === event.status) return state;
+      // 接続し直すとき（席の切り替えなど）は前の席のビューを捨てる。残すと、前の席の手札が表向きのまま見え続ける
+      return event.status === 'connecting' ? { ...state, status: event.status, game: null } : { ...state, status: event.status };
     case 'notice':
       return appendLog(state, event.text);
     case 'server': {

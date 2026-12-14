@@ -31,6 +31,12 @@ test('error は盤面を変えずにログに残す', () => {
   expect(after.log.at(-1)).toBe('サーバ: だめ');
 });
 
+test('接続し直すとき（connecting）は前の席のビューを捨てる', () => {
+  const opened = gameReducer(withBoard(), { type: 'status', status: 'open' });
+  expect(opened.game).not.toBeNull();
+  expect(gameReducer(opened, { type: 'status', status: 'connecting' }).game).toBeNull();
+});
+
 test('同じ status なら同一参照を返す', () => {
   expect(gameReducer(initialGameState, { type: 'status', status: 'connecting' })).toBe(initialGameState);
 });

@@ -141,11 +141,12 @@ export function logLines(a: Action, applied: Applied): string[] {
 const ORIENTATION_LABEL: Record<Orientation, string> = { stand: 'スタンド', rest: 'レスト', reverse: 'リバース' };
 
 /**
- * ログは全員に送るので、非公開ゾーン（手札・山札・ストック）の位置は出さない
- * （手札の位置から、そのカードをいつ引いたかが分かってしまう。P7 grilling #2）
+ * ログは全員に送るので、持ち主だけに見えるゾーン（手札）の位置は出さない
+ * （手札の位置から、そのカードをいつ引いたかが分かってしまう。P7 grilling #2）。
+ * 山札・ストックの位置（上か下か）は公開の情報なので出す。
  */
 const refLabel = (r: ZoneRef): string =>
-  (PILE_ZONES as readonly string[]).includes(r.zone) && VISIBILITY[r.zone as PileZone] !== 'all' ? r.zone : `${r.zone}[${r.index}]`;
+  (PILE_ZONES as readonly string[]).includes(r.zone) && VISIBILITY[r.zone as PileZone] === 'owner' ? r.zone : `${r.zone}[${r.index}]`;
 
 /** ログ用の説明。nextPhase は適用後の Game を見て説明する */
 export function describeAction(a: Action, after?: Game): string {
