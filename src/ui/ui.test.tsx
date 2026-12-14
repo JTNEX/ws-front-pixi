@@ -1,3 +1,4 @@
+import { parseCount } from './components/ProcedureControls';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -152,6 +153,7 @@ describe('ProcedureControls', () => {
     return {
       players: { ...g.players, 0: { ...pb, piles: { ...pb.piles, hand: [makeCard({ name: '手札A' })], clock: Array.from({ length: clock }, (_, i) => makeCard({ name: `クロック${i}` })) } } },
       turn: { number: 3, active, phase: 'main' },
+      mulliganDone: { 0: true, 1: true },
     };
   };
 
@@ -178,5 +180,21 @@ describe('ProcedureControls', () => {
     expect(screen.queryByRole('button', { name: 'クロック0' })).toBeNull(); // 最新のカードは候補外
     fireEvent.click(screen.getByRole('button', { name: 'クロック7' }));
     expect(onAction).toHaveBeenCalledWith(expect.objectContaining({ type: 'levelUp', seat: 0 }));
+  });
+});
+
+describe('parseCount', () => {
+  test.each([
+    ['1', 1],
+    ['50', 50],
+    [' 3 ', 3],
+    ['', null],
+    ['0', null],
+    ['51', null],
+    ['1.5', null],
+    ['-2', null],
+    ['abc', null],
+  ])('%p → %p', (raw, expected) => {
+    expect(parseCount(raw)).toBe(expected);
   });
 });

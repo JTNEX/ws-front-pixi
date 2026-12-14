@@ -90,7 +90,7 @@ export function shuffleDeck(pb: PlayerBoard, c: SeatCtx): PlayerBoard {
 
 /** 手札から選んだカードを控え室へ置き、同じ枚数を引く */
 export function mulligan(pb: PlayerBoard, ids: readonly string[], c: SeatCtx): Result<PlayerBoard, ActionError> {
-  if (new Set(ids).size !== ids.length) return err({ kind: 'invalid-count', count: ids.length });
+  if (new Set(ids).size !== ids.length) return err({ kind: 'duplicate-ids' });
   for (const id of ids) if (!pb.piles.hand.some((h) => h.instanceId === id)) return err({ kind: 'not-in-hand', instanceId: id });
   c.notes.push(`${c.label}: マリガン ${ids.length} 枚`);
   if (ids.length === 0) return ok(pb);

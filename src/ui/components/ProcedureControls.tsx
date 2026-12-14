@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Action } from '../../core/actions';
 import type { Seat } from '../../core/board';
 import { PHASE_LABEL, type Game } from '../../core/game';
-import { levelUpCandidates, needsLevelUp } from '../../core/procedures';
+import { levelUpCandidates, MAX_COUNT, needsLevelUp } from '../../core/procedures';
 
 interface Props {
   seat: Seat;
@@ -10,15 +10,23 @@ interface Props {
   onAction: (action: Action) => void;
 }
 
-function CountInput({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
+/** 入力中の文字列をそのまま持つ（空にしてから打ち直せる）。有効な枚数でなければ null */
+export function parseCount(raw: string): number | null {
+  if (!/^\d+$/.test(raw.trim())) return null;
+  const n = Number(raw);
+  return n >= 1 && n <= MAX_COUNT ? n : null;
+}
+
+function CountInput({ label, value, onChange }: { label: string; value: string; onChange: (raw: string) => void }) {
   return (
     <input
       aria-label={label}
       type="number"
       min={1}
-      max={50}
+      max={MAX_COUNT}
       value={value}
-      onChange={(e) => onChange(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
+      aria-invalid={parseCount(value) === null}
+      onChange={(e) => onChange(e.target.value)}
       style={{ width: '3.5em' }}
     />
   );
@@ -29,11 +37,14 @@ export function ProcedureControls({ seat, game, onAction }: Props) {
   const me = game.players[seat];
   const { turn } = game;
   const myTurn = turn.active === seat;
-  const [payCount, setPayCount] = useState(1);
-  const [damageCount, setDamageCount] = useState(1);
+  const [payRaw, setPayRaw] = useState('1');
+  const [damageRaw, setDamageRaw] = useState('1');
+  const payCount = parseCount(payRaw);
+  const damageCount = parseCount(damageRaw);
   const [clockId, setClockId] = useState('');
   const [mulliganIds, setMulliganIds] = useState<string[]>([]);
   const hand = me.piles.hand;
+  const selectedMulligan = mulliganIds.filter((id) => hand.some((c) => c.instanceId === id));
   const clockTarget = hand.some((c) => c.instanceId === clockId) ? clockId : hand[0]?.instanceId ?? '';
 
   return (
@@ -51,10 +62,10 @@ export function ProcedureControls({ seat, game, onAction }: Props) {
 
       {turn.phase === 'setup' && (
         <fieldset>
-          <legend>準備（シャッフル → 5 枚ドロー → マリガン）</legend>
+          <legend>準備（シャッフル → 5 枚ドロー → マリガン。両者のマリガンが済むとゲーム開始）</legend>
           <button type="button" onClick={() => onAction({ type: 'shuffleDeck', seat })}>山札をシャッフル</button>
           <button type="button" onClick={() => onAction({ type: 'draw', seat, count: 5 })}>5 枚ドロー</button>{' '}
-          {hand.map((c) => (
+          {!game.mulliganDone[seat] && hand.map((c) => (
             <label key={c.instanceId} style={{ marginRight: 6 }}>
               <input
                 type="checkbox"
@@ -66,17 +77,23 @@ export function ProcedureControls({ seat, game, onAction }: Props) {
               {c.name}
             </label>
           ))}
-          {hand.length > 0 && (
+          {game.mulliganDone[seat] ? (
+            <span>マリガン済み</span>
+          ) : (
             <button
               type="button"
+              disabled={hand.length === 0}
               onClick={() => {
-                onAction({ type: 'mulligan', seat, instanceIds: mulliganIds.filter((id) => hand.some((c) => c.instanceId === id)) });
+                onAction({ type: 'mulligan', seat, instanceIds: selectedMulligan });
                 setMulliganIds([]);
               }}
             >
-              選んだカードでマリガン
+              {selectedMulligan.length > 0 ? `選んだ ${selectedMulligan.length} 枚でマリガン` : 'マリガンしない'}
             </button>
           )}
+          <span style={{ marginLeft: 8 }}>
+            {([0, 1] as const).map((s) => `P${s}: ${game.mulliganDone[s] ? '準備完了' : '準備中'}`).join(' / ')}
+          </span>
         </fieldset>
       )}
 
@@ -85,12 +102,16 @@ export function ProcedureControls({ seat, game, onAction }: Props) {
         <button type="button" onClick={() => onAction({ type: 'draw', seat, count: 1 })}>1 枚ドロー</button>
         <button type="button" onClick={() => onAction({ type: 'shuffleDeck', seat })}>シャッフル</button>
         <button type="button" onClick={() => onAction({ type: 'triggerCheck', seat })}>トリガーチェック</button>{' '}
-        <CountInput label="払うストックの枚数" value={payCount} onChange={setPayCount} />
-        <button type="button" disabled={me.piles.stock.length < payCount} onClick={() => onAction({ type: 'payStock', seat, count: payCount })}>
+        <CountInput label="払うストックの枚数" value={payRaw} onChange={setPayRaw} />
+        <button
+          type="button"
+          disabled={payCount === null || me.piles.stock.length < payCount}
+          onClick={() => payCount !== null && onAction({ type: 'payStock', seat, count: payCount })}
+        >
           ストックを払う
         </button>{' '}
-        <CountInput label="受けるダメージ" value={damageCount} onChange={setDamageCount} />
-        <button type="button" onClick={() => onAction({ type: 'damage', seat, amount: damageCount })}>
+        <CountInput label="受けるダメージ" value={damageRaw} onChange={setDamageRaw} />
+        <button type="button" disabled={damageCount === null} onClick={() => damageCount !== null && onAction({ type: 'damage', seat, amount: damageCount })}>
           ダメージを受ける
         </button>
       </fieldset>

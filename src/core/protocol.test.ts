@@ -5,6 +5,7 @@ import { newGame } from './game';
 import { parseServerMessage, serializeClientMessage } from './protocol';
 
 const TURN = { number: 1, active: 0, phase: 'main' };
+const DONE = { 0: true, 1: true };
 
 describe('parseServerMessage', () => {
   test('snapshot を検証して受理する', () => {
@@ -23,7 +24,7 @@ describe('parseServerMessage', () => {
   });
 
   test('対照: 上の拒否ケースの土台（空の盤面 + TURN）自体は受理される', () => {
-    expect(parseServerMessage(JSON.stringify({ type: 'snapshot', game: { players: emptyBoard(), turn: TURN } })).ok).toBe(true);
+    expect(parseServerMessage(JSON.stringify({ type: 'snapshot', game: { players: emptyBoard(), turn: TURN, mulliganDone: DONE } })).ok).toBe(true);
   });
 
   test('すべての Action 種別が往復できる（種別を足してサンプルを忘れると型エラー）', () => {
@@ -51,7 +52,7 @@ describe('parseServerMessage', () => {
     ['未知の種別', JSON.stringify({ type: 'init' })],
     ['不正なゾーン', JSON.stringify({ type: 'applied', action: { type: 'move', move: { seat: 0, from: { zone: 'public', index: 0 }, to: { zone: 'hand', index: 0 } } } })],
     ['不正な席', JSON.stringify({ type: 'applied', action: { type: 'move', move: { seat: 2, from: { zone: 'deck', index: 0 }, to: { zone: 'hand', index: 0 } } } })],
-    ['stage の長さ違い', JSON.stringify({ type: 'snapshot', game: { players: { ...emptyBoard(), 0: { ...emptyBoard()[0], stage: [] } }, turn: TURN } })],
+    ['stage の長さ違い', JSON.stringify({ type: 'snapshot', game: { players: { ...emptyBoard(), 0: { ...emptyBoard()[0], stage: [] } }, turn: TURN, mulliganDone: DONE } })],
     ['配列', '[]'],
     ['seed なしの applied', JSON.stringify({ type: 'applied', action: { type: 'shuffleDeck', seat: 0 } })],
     ['範囲外の seed', JSON.stringify({ type: 'applied', action: { type: 'shuffleDeck', seat: 0 }, seed: -1 })],
@@ -60,10 +61,14 @@ describe('parseServerMessage', () => {
     ['旧形式の snapshot（board）', JSON.stringify({ type: 'snapshot', board: emptyBoard() })],
     ['旧形式の moved', JSON.stringify({ type: 'moved', move: { seat: 0, from: { zone: 'deck', index: 0 }, to: { zone: 'hand', index: 0 } } })],
     ['不正な向き', JSON.stringify({ type: 'applied', action: { type: 'orient', seat: 0, slot: 0, orientation: 'sideways' } })],
-    ['舞台にカードを直置き（向きがない）', JSON.stringify({ type: 'snapshot', game: { players: { ...emptyBoard(), 0: { ...emptyBoard()[0], stage: [makeCard(), null, null, null, null] } }, turn: TURN } })],
-    ['encoreSlots の枠が範囲外', JSON.stringify({ type: 'snapshot', game: { players: { ...emptyBoard(), 0: { ...emptyBoard()[0], encoreSlots: { x: 7 } } }, turn: TURN } })],
-    ['項目が欠けたカード', JSON.stringify({ type: 'snapshot', game: { players: { ...emptyBoard(), 0: { ...emptyBoard()[0], piles: { ...emptyBoard()[0].piles, deck: [{ instanceId: 'x', cardNo: 'a', name: 'n', imageURL: '', features: [] }] } } }, turn: TURN } })],
-    ['instanceId の重複', (() => { const c = makeCard(); const b = emptyBoard(); return JSON.stringify({ type: 'snapshot', game: { players: { ...b, 0: { ...b[0], piles: { ...b[0].piles, deck: [c] } }, 1: { ...b[1], piles: { ...b[1].piles, hand: [c] } } }, turn: TURN } }); })()],
+    ['舞台にカードを直置き（向きがない）', JSON.stringify({ type: 'snapshot', game: { players: { ...emptyBoard(), 0: { ...emptyBoard()[0], stage: [makeCard(), null, null, null, null] } }, turn: TURN, mulliganDone: DONE } })],
+    ['encoreSlots の枠が範囲外', JSON.stringify({ type: 'snapshot', game: { players: { ...emptyBoard(), 0: { ...emptyBoard()[0], encoreSlots: { x: 7 } } }, turn: TURN, mulliganDone: DONE } })],
+    ['項目が欠けたカード', JSON.stringify({ type: 'snapshot', game: { players: { ...emptyBoard(), 0: { ...emptyBoard()[0], piles: { ...emptyBoard()[0].piles, deck: [{ instanceId: 'x', cardNo: 'a', name: 'n', imageURL: '', features: [] }] } } }, turn: TURN, mulliganDone: DONE } })],
+    ['mulliganDone がない', JSON.stringify({ type: 'snapshot', game: { players: emptyBoard(), turn: TURN } })],
+    ['mulliganDone が真偽値でない', JSON.stringify({ type: 'snapshot', game: { players: emptyBoard(), turn: TURN, mulliganDone: { 0: 'yes', 1: true } } })],
+    ['控え室にない encoreSlots', JSON.stringify({ type: 'snapshot', game: { players: { ...emptyBoard(), 0: { ...emptyBoard()[0], encoreSlots: { ghost: 0 } } }, turn: TURN, mulliganDone: DONE } })],
+    ['山札 0 で控え室が残る（リフレッシュ漏れ）', JSON.stringify({ type: 'snapshot', game: { players: { ...emptyBoard(), 0: { ...emptyBoard()[0], piles: { ...emptyBoard()[0].piles, waitingRoom: [makeCard()] } } }, turn: TURN, mulliganDone: DONE } })],
+    ['instanceId の重複', (() => { const c = makeCard(); const b = emptyBoard(); return JSON.stringify({ type: 'snapshot', game: { players: { ...b, 0: { ...b[0], piles: { ...b[0].piles, deck: [c] } }, 1: { ...b[1], piles: { ...b[1].piles, hand: [c] } } }, turn: TURN, mulliganDone: DONE } }); })()],
     ['__proto__ ゾーン', JSON.stringify({ type: 'applied', action: { type: 'move', move: { seat: 0, from: { zone: '__proto__', index: 0 }, to: { zone: 'hand', index: 0 } } } })],
     ['小数の index', JSON.stringify({ type: 'applied', action: { type: 'move', move: { seat: 0, from: { zone: 'deck', index: 0.5 }, to: { zone: 'hand', index: 0 } } } })],
   ])('%s は拒否', (_, raw) => {

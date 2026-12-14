@@ -2,6 +2,7 @@
 import { err, ok, type Result } from './result';
 import {
   emptyBoard,
+  SEATS,
   stageToWaitingRoom,
   withSlot,
   type ActionError,
@@ -37,6 +38,8 @@ export interface Turn {
 export interface Game {
   readonly players: Board;
   readonly turn: Turn;
+  /** 準備でマリガンの決定（0 枚 = マリガンしない を含む）を済ませた席。両席が済むまでゲームを始めない */
+  readonly mulliganDone: Readonly<Record<Seat, boolean>>;
 }
 
 export const isPhase = (v: unknown): v is Phase => typeof v === 'string' && (PHASES as readonly string[]).includes(v);
@@ -44,7 +47,7 @@ export const other = (s: Seat): Seat => (s === 0 ? 1 : 0);
 
 /** 先攻は P0 */
 export function newGame(players: Board = emptyBoard()): Game {
-  return { players, turn: { number: 1, active: 0, phase: 'setup' } };
+  return { players, turn: { number: 1, active: 0, phase: 'setup' }, mulliganDone: { 0: false, 1: false } };
 }
 
 export const withPlayer = (g: Game, seat: Seat, pb: PlayerBoard): Game => ({ ...g, players: { ...g.players, [seat]: pb } as Board });
@@ -68,6 +71,10 @@ const HAND_LIMIT = 7;
 export function nextPhase(game: Game, seat: Seat, ctx: Record<Seat, SeatCtx>): Result<Game, ActionError> {
   const { active, phase, number } = game.turn;
   if (seat !== active) return err({ kind: 'not-your-turn', active });
+  if (phase === 'setup') {
+    const waiting = SEATS.find((s) => !game.mulliganDone[s]);
+    if (waiting !== undefined) return err({ kind: 'opponent-not-ready', waiting });
+  }
 
   if (phase === 'end') {
     const me = game.players[active];

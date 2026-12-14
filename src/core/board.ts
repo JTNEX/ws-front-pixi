@@ -71,7 +71,10 @@ export type ActionError =
   | { readonly kind: 'level-up-unavailable'; readonly clock: number }
   | { readonly kind: 'not-level-up-candidate'; readonly instanceId: string }
   | { readonly kind: 'not-your-turn'; readonly active: Seat }
-  | { readonly kind: 'wrong-phase'; readonly phase: string };
+  | { readonly kind: 'wrong-phase'; readonly phase: string }
+  | { readonly kind: 'duplicate-ids' }
+  | { readonly kind: 'already-mulliganed' }
+  | { readonly kind: 'opponent-not-ready'; readonly waiting: Seat };
 
 
 export const isSeat = (v: unknown): v is Seat => v === 0 || v === 1;

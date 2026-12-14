@@ -35,7 +35,7 @@ export function PlayerArea({ board, isOwner, upsideDown, onHover }: Props) {
         );
       })}
       {board.climax && (
-        <CardSprite card={board.climax} x={CLIMAX_POSITION.x} y={CLIMAX_POSITION.y} rotation={CLIMAX_POSITION.rotation} onHover={onHover} />
+        <CardSprite key={board.climax.instanceId} card={board.climax} x={CLIMAX_POSITION.x} y={CLIMAX_POSITION.y} rotation={CLIMAX_POSITION.rotation} onHover={onHover} />
       )}
       {PILE_ZONES.map((zone) => {
         const layout = PILE_LAYOUT[zone];

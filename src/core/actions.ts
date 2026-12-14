@@ -102,11 +102,16 @@ export function applyAction(game: Game, action: Action, seed: number): Result<Ap
     if (!r.ok) return r;
     g = r.value;
   } else {
-    if (action.type === 'mulligan' && game.turn.phase !== 'setup') return err({ kind: 'wrong-phase', phase: game.turn.phase });
     const seat = actionSeat(action);
+    if (action.type === 'mulligan') {
+      // マリガンは準備中に各席 1 回だけ（0 枚 = マリガンしない、も 1 回の決定として数える）
+      if (game.turn.phase !== 'setup') return err({ kind: 'wrong-phase', phase: game.turn.phase });
+      if (game.mulliganDone[seat]) return err({ kind: 'already-mulliganed' });
+    }
     const r = applyToSeat(game.players[seat], action, ctx[seat]);
     if (!r.ok) return r;
     g = withPlayer(game, seat, r.value);
+    if (action.type === 'mulligan') g = { ...g, mulliganDone: { ...g.mulliganDone, [seat]: true } };
   }
 
   // ルール処理は、この操作で盤面が変わった席だけに行う（変わっていない席の山札が新たに尽きることはない。
@@ -189,5 +194,11 @@ export function describeActionError(e: ActionError): string {
       return `P${e.active} のターンです`;
     case 'wrong-phase':
       return `このフェイズ（${e.phase}）では行えません`;
+    case 'duplicate-ids':
+      return '同じカードが重複して指定されています';
+    case 'already-mulliganed':
+      return 'マリガンはすでに済んでいます';
+    case 'opponent-not-ready':
+      return `P${e.waiting} のマリガンが済んでいません`;
   }
 }

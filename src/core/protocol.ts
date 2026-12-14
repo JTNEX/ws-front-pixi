@@ -104,10 +104,22 @@ function isBoard(v: unknown): v is Board {
   return new Set(ids).size === ids.length;
 }
 
+/** 盤面の整合性: アンコール候補は控え室にあるカードを指す。山札 0 枚で控え室にカードが残っていない（リフレッシュ済み） */
+function isConsistent(pb: PlayerBoard): boolean {
+  const wr = new Set(pb.piles.waitingRoom.map((c) => c.instanceId));
+  const encoreOk = Object.keys(pb.encoreSlots).every((id) => wr.has(id));
+  const refreshed = !(pb.piles.deck.length === 0 && pb.piles.waitingRoom.length > 0);
+  return encoreOk && refreshed;
+}
+
 function isGame(v: unknown): v is Game {
-  if (!isObj(v) || !isBoard(v.players) || !isObj(v.turn)) return false;
+  if (!isObj(v) || !isBoard(v.players) || !isObj(v.turn) || !isObj(v.mulliganDone)) return false;
   const t = v.turn;
-  return isInt(t.number) && t.number >= 1 && isSeat(t.active) && isPhase(t.phase);
+  const players = v.players as unknown as Board;
+  return (
+    isInt(t.number) && t.number >= 1 && isSeat(t.active) && isPhase(t.phase) &&
+    SEATS.every((s) => typeof (v.mulliganDone as Obj)[s] === 'boolean' && isConsistent(players[s]))
+  );
 }
 
 export function parseServerMessage(raw: string): Result<ServerMessage, string> {

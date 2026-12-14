@@ -10,7 +10,7 @@ interface LocalRoom {
 
 /**
  * バックエンド無しで動くインメモリのゲームサーバ。
- * 権威側の盤面を持ち、core の applyMove で検証してから全接続へ配信する（クライアントと同じロジックを共有する）。
+ * 権威側の盤面を持ち、core の applyAction で検証してから全接続へ配信する（クライアントと同じロジックと seed を共有する）。
  * イベントは非同期に配送して、実際のネットワークと同じ順序の性質にそろえる。
  */
 export class LocalGameGateway implements GameGateway {

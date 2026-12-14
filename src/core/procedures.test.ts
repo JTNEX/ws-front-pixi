@@ -146,6 +146,8 @@ describe('フェイズ遷移', () => {
     const rested = { card: ch('r'), orientation: 'rest' as const };
     const reversed = { card: ch('v'), orientation: 'reverse' as const };
     let g = gameWith({ deck: [ch('top'), ch()], stage: [rested, reversed, null, null, null] }, 'setup');
+    g = apply(g, { type: 'mulligan', seat: 0, instanceIds: [] }).game;
+    g = apply(g, { type: 'mulligan', seat: 1, instanceIds: [] }).game;
     g = apply(g, { type: 'nextPhase', seat: 0 }).game;
     expect(g.turn).toEqual({ number: 1, active: 0, phase: 'stand' });
     expect(g.players[0].stage[0]?.orientation).toBe('stand');
@@ -222,5 +224,29 @@ describe('不変条件', () => {
       if (r.ok) g = r.value.game;
       expect(allIds(g)).toEqual(before);
     }
+  });
+});
+
+describe('準備フェイズのマリガン', () => {
+  test('両者のマリガン（0 枚でも可）が済むまで準備から進めない', () => {
+    let g = gameWith({ deck: [ch(), ch()] }, 'setup');
+    expect(applyAction(g, { type: 'nextPhase', seat: 0 }, 1)).toEqual({ ok: false, error: { kind: 'opponent-not-ready', waiting: 0 } });
+    g = apply(g, { type: 'mulligan', seat: 0, instanceIds: [] }).game;
+    expect(applyAction(g, { type: 'nextPhase', seat: 0 }, 1)).toEqual({ ok: false, error: { kind: 'opponent-not-ready', waiting: 1 } });
+    g = apply(g, { type: 'mulligan', seat: 1, instanceIds: [] }).game;
+    expect(applyAction(g, { type: 'nextPhase', seat: 0 }, 1).ok).toBe(true);
+  });
+
+  test('マリガンは 1 人 1 回、準備フェイズのみ', () => {
+    let g = gameWith({ deck: [ch(), ch()], hand: [ch('h1')] }, 'setup');
+    g = apply(g, { type: 'mulligan', seat: 0, instanceIds: [] }).game;
+    expect(applyAction(g, { type: 'mulligan', seat: 0, instanceIds: ['h1'] }, 1)).toMatchObject({ ok: false, error: { kind: 'already-mulliganed' } });
+    const main = gameWith({ deck: [ch()], hand: [ch('h1')] }, 'main');
+    expect(applyAction(main, { type: 'mulligan', seat: 0, instanceIds: [] }, 1)).toMatchObject({ ok: false, error: { kind: 'wrong-phase' } });
+  });
+
+  test('同じカードを 2 回指定したら duplicate-ids（手札にないとは言わない）', () => {
+    const g = gameWith({ deck: [ch(), ch()], hand: [ch('h1')] }, 'setup');
+    expect(applyAction(g, { type: 'mulligan', seat: 0, instanceIds: ['h1', 'h1'] }, 1)).toMatchObject({ ok: false, error: { kind: 'duplicate-ids' } });
   });
 });
