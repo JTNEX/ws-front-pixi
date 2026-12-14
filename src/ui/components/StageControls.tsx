@@ -1,7 +1,7 @@
+import type { Action } from '../../core/actions';
 import {
   ENCORE_COST,
   ORIENTATIONS,
-  type Action,
   type Orientation,
   type PlayerBoard,
   type Seat,

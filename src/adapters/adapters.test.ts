@@ -1,4 +1,6 @@
-import { emptyBoard, type Action, type Move } from '../core/board';
+import type { Action } from '../core/actions';
+import { emptyBoard, type Move } from '../core/board';
+import { newGame } from '../core/game';
 import type { GameListener } from '../core/ports';
 import type { ServerMessage } from '../core/protocol';
 import { makeCard } from '../testing/fixtures';
@@ -33,13 +35,14 @@ describe('readConfig', () => {
 
 describe('LocalGameGateway', () => {
   const syncSchedule = (fn: () => void) => fn();
-  const board = () => {
+  const game = () => {
     const b = emptyBoard();
-    return { ...b, 0: { ...b[0], piles: { ...b[0].piles, deck: [makeCard()] } } };
+    return newGame({ ...b, 0: { ...b[0], piles: { ...b[0].piles, deck: [makeCard()] } } });
   };
+  const SEED = 7;
 
   test('接続すると snapshot、move は全接続へ配信', () => {
-    const gw = new LocalGameGateway(board, syncSchedule);
+    const gw = new LocalGameGateway(game, syncSchedule, () => SEED);
     const a = recorder();
     const b = recorder();
     const sa = gw.connect({ roomId: 'r', user, seat: 0 }, a.listener);
@@ -51,7 +54,7 @@ describe('LocalGameGateway', () => {
   });
 
   test('不正な move は送信元にだけ error', () => {
-    const gw = new LocalGameGateway(board, syncSchedule);
+    const gw = new LocalGameGateway(game, syncSchedule, () => SEED);
     const a = recorder();
     const b = recorder();
     const sa = gw.connect({ roomId: 'r', user, seat: 0 }, a.listener);
@@ -64,7 +67,7 @@ describe('LocalGameGateway', () => {
 
   test('close 後は配信されない（遅延配送中に閉じても）', () => {
     const queue: (() => void)[] = [];
-    const gw = new LocalGameGateway(board, (fn) => queue.push(fn));
+    const gw = new LocalGameGateway(game, (fn) => queue.push(fn), () => SEED);
     const a = recorder();
     const s = gw.connect({ roomId: 'r', user, seat: 0 }, a.listener);
     s.close();
@@ -75,7 +78,7 @@ describe('LocalGameGateway', () => {
 
   test('接続直後に別の接続が move しても二重適用されない（snapshot は接続時点で確定）', () => {
     const queue: (() => void)[] = [];
-    const gw = new LocalGameGateway(board, (fn) => queue.push(fn));
+    const gw = new LocalGameGateway(game, (fn) => queue.push(fn), () => SEED);
     const a = recorder();
     const late = recorder();
     const sa = gw.connect({ roomId: 'r', user, seat: 0 }, a.listener);
@@ -85,12 +88,12 @@ describe('LocalGameGateway', () => {
     const snap = late.messages[0];
     expect(snap.type).toBe('snapshot');
     if (snap.type !== 'snapshot') return;
-    expect(snap.board[0].piles.deck).toHaveLength(1); // move 前の盤面
-    expect(late.messages[1]).toEqual({ type: 'applied', action: drawAction });
+    expect(snap.game.players[0].piles.deck).toHaveLength(1); // move 前の盤面
+    expect(late.messages[1]).toEqual({ type: 'applied', action: drawAction, seed: SEED });
   });
 
   test('自分の席以外・観戦者の move は拒否', () => {
-    const gw = new LocalGameGateway(board, syncSchedule);
+    const gw = new LocalGameGateway(game, syncSchedule, () => SEED);
     const p1 = recorder();
     const obs = recorder();
     gw.connect({ roomId: 'r', user, seat: 1 }, p1.listener).sendAction(drawAction);
@@ -100,7 +103,7 @@ describe('LocalGameGateway', () => {
   });
 
   test('部屋ごとに盤面が独立', () => {
-    const gw = new LocalGameGateway(board, syncSchedule);
+    const gw = new LocalGameGateway(game, syncSchedule, () => SEED);
     const a = recorder();
     gw.connect({ roomId: 'r1', user, seat: 0 }, recorder().listener).sendAction(drawAction);
     gw.connect({ roomId: 'r2', user, seat: 0 }, a.listener).sendAction(drawAction);
@@ -156,9 +159,9 @@ describe('WebSocketGameGateway', () => {
   test('受信を検証し、不正なものは notice にする', () => {
     const { socket, messages, notices } = setup();
     socket.open();
-    socket.receive(JSON.stringify({ type: 'applied', action: drawAction }));
+    socket.receive(JSON.stringify({ type: 'applied', action: drawAction, seed: 3 }));
     socket.receive('{"type":"init"}');
-    expect(messages).toEqual([{ type: 'applied', action: drawAction }]);
+    expect(messages).toEqual([{ type: 'applied', action: drawAction, seed: 3 }]);
     expect(notices[0]).toContain('未知のメッセージ種別');
   });
 

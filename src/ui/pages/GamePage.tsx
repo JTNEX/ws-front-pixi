@@ -1,7 +1,8 @@
-import { useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { isSeat, type Seat } from '../../core/board';
 import { BoardStage } from '../board/BoardStage';
 import { MoveControls } from '../components/MoveControls';
+import { ProcedureControls } from '../components/ProcedureControls';
 import { StageControls } from '../components/StageControls';
 import { useCurrentUser } from '../hooks/useCurrentUser';
 import { useGame } from '../hooks/useGame';
@@ -26,13 +27,22 @@ export function GamePage() {
     <div style={{ display: 'flex', gap: 16, padding: 8 }}>
       <div>
         <p>
-          部屋 {roomId} / {seat === null ? '観戦' : `P${seat}`} / 接続: {state.status}
+          部屋 {roomId} / {seat === null ? '観戦' : `P${seat}`} / 接続: {state.status}{' '}
+          {/* 1 人で両席を回すための切り替え（権限の検査は権威側が行う） */}
+          {([0, 1] as const)
+            .filter((s) => s !== seat)
+            .map((s) => (
+              <Link key={s} to={`/game/${encodeURIComponent(roomId)}?seat=${s}`} style={{ marginLeft: 8 }}>
+                P{s} に切り替え
+              </Link>
+            ))}
         </p>
-        {state.board ? <BoardStage board={state.board} viewpoint={seat ?? 0} isPlayer={seat !== null} /> : <p>盤面を待っています…</p>}
+        {state.game ? <BoardStage board={state.game.players} viewpoint={seat ?? 0} isPlayer={seat !== null} /> : <p>盤面を待っています…</p>}
         {seat !== null && (
           <>
             <MoveControls seat={seat} onMove={(move) => perform({ type: 'move', move })} />
-            {state.board && <StageControls seat={seat} board={state.board[seat]} onAction={perform} />}
+            {state.game && <ProcedureControls seat={seat} game={state.game} onAction={perform} />}
+            {state.game && <StageControls seat={seat} board={state.game.players[seat]} onAction={perform} />}
           </>
         )}
       </div>

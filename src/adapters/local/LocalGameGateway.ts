@@ -1,9 +1,10 @@
-import { actionSeat, applyAction, describeActionError, type Board } from '../../core/board';
+import { actionSeat, applyAction, describeActionError } from '../../core/actions';
+import type { Game } from '../../core/game';
 import type { ConnectParams, GameGateway, GameListener, GameSession } from '../../core/ports';
-import { sampleBoard } from './sampleDeck';
+import { sampleGame } from './sampleDeck';
 
 interface LocalRoom {
-  board: Board;
+  game: Game;
   readonly listeners: Set<GameListener>;
 }
 
@@ -16,8 +17,10 @@ export class LocalGameGateway implements GameGateway {
   private readonly rooms = new Map<string, LocalRoom>();
 
   constructor(
-    private readonly createBoard: () => Board = sampleBoard,
+    private readonly createGame: () => Game = sampleGame,
     private readonly schedule: (fn: () => void) => void = (fn) => setTimeout(fn, 0),
+    /** シャッフルの seed。権威側が決めて配信する（クライアントには選ばせない） */
+    private readonly nextSeed: () => number = () => Math.floor(Math.random() * 0x100000000),
   ) {}
 
   connect({ roomId, seat }: ConnectParams, listener: GameListener): GameSession {
@@ -31,10 +34,10 @@ export class LocalGameGateway implements GameGateway {
     room.listeners.add(listener);
     listener.onStatus('connecting');
     // 接続した時点の盤面を同期的に確定させる。配送時に読むと、その間の move が snapshot と moved の両方に入って二重適用される
-    const snapshot = room.board;
+    const snapshot = room.game;
     deliver((l) => {
       l.onStatus('open');
-      l.onMessage({ type: 'snapshot', board: snapshot });
+      l.onMessage({ type: 'snapshot', game: snapshot });
     }, [listener]);
 
     return {
@@ -45,13 +48,14 @@ export class LocalGameGateway implements GameGateway {
           deliver((l) => l.onMessage({ type: 'error', message: `P${target} を操作する権限がありません` }), [listener]);
           return;
         }
-        const r = applyAction(room.board, action);
+        const seed = this.nextSeed();
+        const r = applyAction(room.game, action, seed);
         if (!r.ok) {
           deliver((l) => l.onMessage({ type: 'error', message: describeActionError(r.error) }), [listener]);
           return;
         }
-        room.board = r.value;
-        deliver((l) => l.onMessage({ type: 'applied', action }), Array.from(room.listeners));
+        room.game = r.value.game;
+        deliver((l) => l.onMessage({ type: 'applied', action, seed }), Array.from(room.listeners));
       },
       close: () => {
         if (closed) return;
@@ -65,7 +69,7 @@ export class LocalGameGateway implements GameGateway {
   private room(roomId: string): LocalRoom {
     let room = this.rooms.get(roomId);
     if (!room) {
-      room = { board: this.createBoard(), listeners: new Set() };
+      room = { game: this.createGame(), listeners: new Set() };
       this.rooms.set(roomId, room);
     }
     return room;

@@ -32,3 +32,7 @@ export function isCard(value: unknown): value is Card {
 
 const STRING_FIELDS = ['instanceId', 'cardNo', 'name', 'cardType', 'color', 'trigger', 'title', 'flavor', 'text', 'imageURL'] as const;
 const NUMBER_FIELDS = ['level', 'cost', 'power', 'soul'] as const;
+
+/** クライマックスの判定規約（ダメージのキャンセル判定に使う） */
+export const CLIMAX_TYPE = 'Climax';
+export const isClimax = (card: Card): boolean => card.cardType === CLIMAX_TYPE;

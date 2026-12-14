@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
-import type { Action } from '../../core/board';
+import type { Action } from '../../core/actions';
 import { gameReducer, initialGameState } from '../../core/gameReducer';
 import type { GameSession, SeatChoice, User } from '../../core/ports';
 import { useServices } from '../services';

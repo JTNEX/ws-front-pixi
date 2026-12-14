@@ -43,6 +43,8 @@ export interface PileLayout {
   readonly faceDown: boolean;
   readonly hiddenFromOpponent: boolean;
   readonly showCount: boolean;
+  /** データは index 0 が最新（D8）。クロックとレベルは古いものから並べて表示する */
+  readonly oldestFirst: boolean;
 }
 
 const pile = (p: Partial<PileLayout> & Pick<PileLayout, 'x' | 'y'>): PileLayout => ({
@@ -53,6 +55,7 @@ const pile = (p: Partial<PileLayout> & Pick<PileLayout, 'x' | 'y'>): PileLayout 
   faceDown: false,
   hiddenFromOpponent: false,
   showCount: false,
+  oldestFirst: false,
   ...p,
 });
 
@@ -63,6 +66,6 @@ export const PILE_LAYOUT: Readonly<Record<PileZone, PileLayout>> = {
   hand: pile({ x: 200, y: 500, display: 'fan', dx: 100, hiddenFromOpponent: true, showCount: true }),
   memory: pile({ x: 80, y: 185, rotation: Math.PI / 2 }),
   stock: pile({ x: -30, y: 310, display: 'fan', dy: 10, rotation: Math.PI / 2, faceDown: true, showCount: true }),
-  level: pile({ x: 842, y: 455, display: 'fan', dy: -30, rotation: (3 * Math.PI) / 2, showCount: true }),
-  clock: pile({ x: 970, y: 415, display: 'fan', dx: 20, showCount: true }),
+  level: pile({ x: 842, y: 455, display: 'fan', dy: -30, rotation: (3 * Math.PI) / 2, showCount: true, oldestFirst: true }),
+  clock: pile({ x: 970, y: 415, display: 'fan', dx: 20, showCount: true, oldestFirst: true }),
 };

@@ -1,4 +1,5 @@
-import { applyAction, describeAction, describeActionError, type Board } from './board';
+import { applyAction, describeActionError, logLines } from './actions';
+import type { Game } from './game';
 import type { ServerMessage } from './protocol';
 
 export type ConnectionStatus = 'connecting' | 'open' | 'closed';
@@ -6,7 +7,7 @@ export type ConnectionStatus = 'connecting' | 'open' | 'closed';
 export interface GameState {
   readonly status: ConnectionStatus;
   /** snapshot を受け取るまでは null */
-  readonly board: Board | null;
+  readonly game: Game | null;
   readonly log: readonly string[];
 }
 
@@ -16,10 +17,10 @@ export type GameEvent =
   /** 通信層からの通知（受信エラー・送信不可など）。ログに残すだけ。 */
   | { readonly type: 'notice'; readonly text: string };
 
-export const initialGameState: GameState = { status: 'connecting', board: null, log: [] };
+export const initialGameState: GameState = { status: 'connecting', game: null, log: [] };
 
 const MAX_LOG = 100;
-const appendLog = (s: GameState, line: string): GameState => ({ ...s, log: [...s.log, line].slice(-MAX_LOG) });
+const appendLog = (s: GameState, ...lines: string[]): GameState => ({ ...s, log: [...s.log, ...lines].slice(-MAX_LOG) });
 
 export function gameReducer(state: GameState, event: GameEvent): GameState {
   switch (event.type) {
@@ -31,14 +32,14 @@ export function gameReducer(state: GameState, event: GameEvent): GameState {
       const m = event.message;
       switch (m.type) {
         case 'snapshot':
-          return appendLog({ ...state, board: m.board }, '盤面を受信しました');
+          return appendLog({ ...state, game: m.game }, '盤面を受信しました');
         case 'error':
           return appendLog(state, `サーバ: ${m.message}`);
         case 'applied': {
-          if (!state.board) return appendLog(state, '盤面の受信前に操作を受け取りました');
-          const r = applyAction(state.board, m.action);
+          if (!state.game) return appendLog(state, '盤面の受信前に操作を受け取りました');
+          const r = applyAction(state.game, m.action, m.seed);
           if (!r.ok) return appendLog(state, `操作を適用できません: ${describeActionError(r.error)}`);
-          return appendLog({ ...state, board: r.value }, describeAction(m.action));
+          return appendLog({ ...state, game: r.value.game }, ...logLines(m.action, r.value));
         }
       }
     }

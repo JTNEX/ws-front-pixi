@@ -60,23 +60,19 @@ export interface Move {
   readonly to: ZoneRef;
 }
 
-/** プレイヤーが盤面に対して行う操作。サーバ（権威側）とクライアントが同じ applyAction で適用する。 */
-export type Action =
-  | { readonly type: 'move'; readonly move: Move }
-  | { readonly type: 'encore'; readonly seat: Seat; readonly instanceId: string }
-  | { readonly type: 'orient'; readonly seat: Seat; readonly slot: number; readonly orientation: Orientation };
-
-export const actionSeat = (a: Action): Seat => (a.type === 'move' ? a.move.seat : a.seat);
-
 export type ActionError =
   | { readonly kind: 'empty-source'; readonly ref: ZoneRef }
   | { readonly kind: 'index-out-of-range'; readonly ref: ZoneRef }
   | { readonly kind: 'slot-occupied'; readonly ref: ZoneRef }
   | { readonly kind: 'not-encorable'; readonly instanceId: string }
-  | { readonly kind: 'insufficient-stock'; readonly required: number; readonly actual: number };
+  | { readonly kind: 'insufficient-stock'; readonly required: number; readonly actual: number }
+  | { readonly kind: 'invalid-count'; readonly count: number }
+  | { readonly kind: 'not-in-hand'; readonly instanceId: string }
+  | { readonly kind: 'level-up-unavailable'; readonly clock: number }
+  | { readonly kind: 'not-level-up-candidate'; readonly instanceId: string }
+  | { readonly kind: 'not-your-turn'; readonly active: Seat }
+  | { readonly kind: 'wrong-phase'; readonly phase: string };
 
-/** 後方互換の別名 */
-export type MoveError = ActionError;
 
 export const isSeat = (v: unknown): v is Seat => v === 0 || v === 1;
 export const isZoneId = (v: unknown): v is ZoneId => typeof v === 'string' && (ZONE_IDS as readonly string[]).includes(v);
@@ -97,17 +93,17 @@ export function emptyBoard(): Board {
 
 // ---- 小さな不変更新ヘルパ ----
 
-const withPile = (pb: PlayerBoard, zone: PileZone, cards: readonly Card[]): PlayerBoard => ({
+export const withPile = (pb: PlayerBoard, zone: PileZone, cards: readonly Card[]): PlayerBoard => ({
   ...pb,
   piles: { ...pb.piles, [zone]: cards },
 });
 
-const withSlot = (pb: PlayerBoard, slot: number, value: StageCard | null): PlayerBoard => ({
+export const withSlot = (pb: PlayerBoard, slot: number, value: StageCard | null): PlayerBoard => ({
   ...pb,
   stage: pb.stage.map((s, i) => (i === slot ? value : s)),
 });
 
-function withoutEncore(pb: PlayerBoard, instanceId: string): PlayerBoard {
+export function withoutEncore(pb: PlayerBoard, instanceId: string): PlayerBoard {
   if (!hasOwn(pb.encoreSlots, instanceId)) return pb;
   const next: Record<string, number> = {};
   for (const [k, v] of Object.entries(pb.encoreSlots)) if (k !== instanceId) next[k] = v;
@@ -115,7 +111,7 @@ function withoutEncore(pb: PlayerBoard, instanceId: string): PlayerBoard {
 }
 
 /** 舞台のキャラを控え室の一番上に置く。基本のアンコールが使えるよう、もといた枠を記録する。 */
-function stageToWaitingRoom(pb: PlayerBoard, slot: number): PlayerBoard {
+export function stageToWaitingRoom(pb: PlayerBoard, slot: number): PlayerBoard {
   const sc = pb.stage[slot];
   if (!sc) return pb;
   const moved = withPile(withSlot(pb, slot, null), 'waitingRoom', [sc.card, ...pb.piles.waitingRoom]);
@@ -180,11 +176,8 @@ function moveWithinStage(pb: PlayerBoard, from: ZoneRef, to: ZoneRef): Result<Pl
   return ok({ ...pb, stage: pb.stage.map((s, i) => (i === from.index ? b : i === to.index ? a : s)) });
 }
 
-/** 盤面上のカード移動。入力の board は変更しない。 */
-export function applyMove(board: Board, move: Move): Result<Board, ActionError> {
-  const pb = board[move.seat];
-  const { from, to } = move;
-
+/** 盤面上のカード移動。入力は変更しない。 */
+export function moveCard(pb: PlayerBoard, from: ZoneRef, to: ZoneRef): Result<PlayerBoard, ActionError> {
   let next: Result<PlayerBoard, ActionError>;
   if (from.zone === 'stage' && to.zone === 'stage') {
     next = moveWithinStage(pb, from, to);
@@ -200,8 +193,13 @@ export function applyMove(board: Board, move: Move): Result<Board, ActionError> 
       next = ok({ ...next.value, encoreSlots: { ...next.value.encoreSlots, [card.instanceId]: from.index } });
     }
   }
-  if (!next.ok) return next;
-  return ok({ ...board, [move.seat]: next.value } as Board);
+  return next;
+}
+
+/** 席を指定した移動（テストと既存コード用の薄いラッパ） */
+export function applyMove(board: Board, move: Move): Result<Board, ActionError> {
+  const r = moveCard(board[move.seat], move.from, move.to);
+  return r.ok ? ok({ ...board, [move.seat]: r.value } as Board) : r;
 }
 
 /**
@@ -209,7 +207,7 @@ export function applyMove(board: Board, move: Move): Result<Board, ActionError> 
  * そのキャラを控え室からもといた枠に【レスト】して置く。
  * 枠にほかのキャラがいれば、そのキャラは控え室に置かれる（舞台にキャラを置くときの共通ルール）。
  */
-function encore(pb: PlayerBoard, instanceId: string): Result<PlayerBoard, ActionError> {
+export function encore(pb: PlayerBoard, instanceId: string): Result<PlayerBoard, ActionError> {
   if (!hasOwn(pb.encoreSlots, instanceId)) return err({ kind: 'not-encorable', instanceId });
   const slot = pb.encoreSlots[instanceId];
   const wr = pb.piles.waitingRoom;
@@ -227,7 +225,7 @@ function encore(pb: PlayerBoard, instanceId: string): Result<PlayerBoard, Action
   return ok(placeOnStage(next, slot, card, 'rest'));
 }
 
-function orient(pb: PlayerBoard, slot: number, orientation: Orientation): Result<PlayerBoard, ActionError> {
+export function orient(pb: PlayerBoard, slot: number, orientation: Orientation): Result<PlayerBoard, ActionError> {
   const ref: ZoneRef = { zone: 'stage', index: slot };
   if (!validIndex(slot) || slot >= STAGE_SLOTS) return err({ kind: 'index-out-of-range', ref });
   const sc = pb.stage[slot];
@@ -235,44 +233,3 @@ function orient(pb: PlayerBoard, slot: number, orientation: Orientation): Result
   return ok(withSlot(pb, slot, { ...sc, orientation }));
 }
 
-/** 唯一の盤面更新ロジック。純粋関数で、失敗は Result.error で返す（黙って空振りしない）。 */
-export function applyAction(board: Board, action: Action): Result<Board, ActionError> {
-  if (action.type === 'move') return applyMove(board, action.move);
-  const pb = board[action.seat];
-  const r = action.type === 'encore' ? encore(pb, action.instanceId) : orient(pb, action.slot, action.orientation);
-  if (!r.ok) return r;
-  return ok({ ...board, [action.seat]: r.value } as Board);
-}
-
-const ORIENTATION_LABEL: Record<Orientation, string> = { stand: 'スタンド', rest: 'レスト', reverse: 'リバース' };
-
-export function describeAction(a: Action): string {
-  switch (a.type) {
-    case 'move': {
-      const { seat, from, to } = a.move;
-      return `P${seat}: ${from.zone}[${from.index}] → ${to.zone}[${to.index}]`;
-    }
-    case 'encore':
-      return `P${a.seat}: アンコール（ストック ${ENCORE_COST} 枚）`;
-    case 'orient':
-      return `P${a.seat}: stage[${a.slot}] を${ORIENTATION_LABEL[a.orientation]}`;
-  }
-}
-
-export function describeActionError(e: ActionError): string {
-  switch (e.kind) {
-    case 'empty-source':
-      return `${e.ref.zone}[${e.ref.index}] にカードがありません`;
-    case 'index-out-of-range':
-      return `${e.ref.zone}[${e.ref.index}] は範囲外です`;
-    case 'slot-occupied':
-      return `${e.ref.zone}[${e.ref.index}] は埋まっています`;
-    case 'not-encorable':
-      return 'そのカードはアンコールできません（舞台から控え室に置かれたカードではありません）';
-    case 'insufficient-stock':
-      return `ストックが足りません（必要 ${e.required} 枚、現在 ${e.actual} 枚）`;
-  }
-}
-
-/** 後方互換の別名 */
-export const describeMoveError = describeActionError;

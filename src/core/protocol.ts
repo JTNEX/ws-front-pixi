@@ -10,7 +10,6 @@ import {
   PILE_ZONES,
   SEATS,
   STAGE_SLOTS,
-  type Action,
   type Board,
   type Move,
   type PlayerBoard,
@@ -18,6 +17,9 @@ import {
   type ZoneRef,
 } from './board';
 import { err, ok, type Result } from './result';
+import type { Action } from './actions';
+import { isPhase, type Game } from './game';
+import { isSeed } from './rng';
 
 export type ClientMessage =
   | { readonly type: 'join'; readonly roomId: string; readonly userId: string; readonly seat: Seat | 'observer' }
@@ -25,8 +27,9 @@ export type ClientMessage =
   | { readonly type: 'leave'; readonly roomId: string; readonly userId: string };
 
 export type ServerMessage =
-  | { readonly type: 'snapshot'; readonly board: Board }
-  | { readonly type: 'applied'; readonly action: Action }
+  | { readonly type: 'snapshot'; readonly game: Game }
+  /** seed は権威側が決める。クライアントは同じ seed で applyAction を再現する */
+  | { readonly type: 'applied'; readonly action: Action; readonly seed: number }
   | { readonly type: 'error'; readonly message: string };
 
 export const serializeClientMessage = (m: ClientMessage): string => JSON.stringify(m);
@@ -42,18 +45,28 @@ export function isMove(v: unknown): v is Move {
   return isObj(v) && isSeat(v.seat) && isZoneRef(v.from) && isZoneRef(v.to);
 }
 
+const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
+const isStr = (v: unknown): v is string => typeof v === 'string';
+
+/** Action の種別ごとの検証。Record にしているので、種別を足して検証を書き忘れると型エラーになる */
+const ACTION_VALIDATORS: Record<Action['type'], (v: Obj) => boolean> = {
+  move: (v) => isMove(v.move),
+  encore: (v) => isSeat(v.seat) && isStr(v.instanceId),
+  orient: (v) => isSeat(v.seat) && isInt(v.slot) && isOrientation(v.orientation),
+  draw: (v) => isSeat(v.seat) && isInt(v.count),
+  shuffleDeck: (v) => isSeat(v.seat),
+  mulligan: (v) => isSeat(v.seat) && Array.isArray(v.instanceIds) && v.instanceIds.every(isStr),
+  clockFromHand: (v) => isSeat(v.seat) && isStr(v.instanceId),
+  payStock: (v) => isSeat(v.seat) && isInt(v.count),
+  triggerCheck: (v) => isSeat(v.seat),
+  damage: (v) => isSeat(v.seat) && isInt(v.amount),
+  levelUp: (v) => isSeat(v.seat) && isStr(v.instanceId),
+  nextPhase: (v) => isSeat(v.seat),
+};
+
 export function isAction(v: unknown): v is Action {
-  if (!isObj(v)) return false;
-  switch (v.type) {
-    case 'move':
-      return isMove(v.move);
-    case 'encore':
-      return isSeat(v.seat) && typeof v.instanceId === 'string';
-    case 'orient':
-      return isSeat(v.seat) && typeof v.slot === 'number' && Number.isInteger(v.slot) && isOrientation(v.orientation);
-    default:
-      return false;
-  }
+  if (!isObj(v) || !isStr(v.type) || !Object.prototype.hasOwnProperty.call(ACTION_VALIDATORS, v.type)) return false;
+  return ACTION_VALIDATORS[v.type as Action['type']](v);
 }
 
 const isStageCard = (v: unknown): boolean => isObj(v) && isCard(v.card) && isOrientation(v.orientation);
@@ -91,6 +104,12 @@ function isBoard(v: unknown): v is Board {
   return new Set(ids).size === ids.length;
 }
 
+function isGame(v: unknown): v is Game {
+  if (!isObj(v) || !isBoard(v.players) || !isObj(v.turn)) return false;
+  const t = v.turn;
+  return isInt(t.number) && t.number >= 1 && isSeat(t.active) && isPhase(t.phase);
+}
+
 export function parseServerMessage(raw: string): Result<ServerMessage, string> {
   let data: unknown;
   try {
@@ -101,9 +120,11 @@ export function parseServerMessage(raw: string): Result<ServerMessage, string> {
   if (!isObj(data)) return err('オブジェクトではありません');
   switch (data.type) {
     case 'snapshot':
-      return isBoard(data.board) ? ok({ type: 'snapshot', board: data.board }) : err('snapshot.board が不正です');
+      return isGame(data.game) ? ok({ type: 'snapshot', game: data.game }) : err('snapshot.game が不正です');
     case 'applied':
-      return isAction(data.action) ? ok({ type: 'applied', action: data.action }) : err('applied.action が不正です');
+      if (!isAction(data.action)) return err('applied.action が不正です');
+      if (!isSeed(data.seed)) return err('applied.seed が不正です');
+      return ok({ type: 'applied', action: data.action, seed: data.seed });
     case 'error':
       return typeof data.message === 'string' ? ok({ type: 'error', message: data.message }) : err('error.message が不正です');
     default:

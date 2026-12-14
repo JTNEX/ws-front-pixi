@@ -1,5 +1,14 @@
 import { makeCard } from '../testing/fixtures';
-import { applyAction, applyMove, emptyBoard, ENCORE_COST, type Action, type Board, type Move } from './board';
+import { applyAction as applyGameAction, type Action } from './actions';
+import { applyMove, emptyBoard, ENCORE_COST, type Board, type Move } from './board';
+import { newGame } from './game';
+import { ok } from './result';
+
+/** 盤面だけを見るテスト用に、Game を経由して適用する */
+const applyAction = (b: Board, a: Action) => {
+  const r = applyGameAction(newGame(b), a, 1);
+  return r.ok ? ok(r.value.game.players) : r;
+};
 
 function boardWith(deckSize: number): Board {
   const b = emptyBoard();
@@ -73,6 +82,8 @@ function setup(hand: number, stock: number): Board {
   const b = emptyBoard();
   const piles = {
     ...b[0].piles,
+    // 実際のゲームでは山札が 0 枚のまま操作することはない（すぐリフレッシュされる）ので、山札を置いておく
+    deck: Array.from({ length: 10 }, () => makeCard()),
     hand: Array.from({ length: hand }, () => makeCard()),
     stock: Array.from({ length: stock }, () => makeCard()),
   };

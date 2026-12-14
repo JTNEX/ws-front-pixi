@@ -41,7 +41,8 @@ export function PlayerArea({ board, isOwner, upsideDown, onHover }: Props) {
         const layout = PILE_LAYOUT[zone];
         const cards = board.piles[zone];
         const faceDown = layout.faceDown || (layout.hiddenFromOpponent && !isOwner);
-        const shown: readonly (Card | null)[] = layout.display === 'top' ? [cards[0] ?? null] : cards; // index 0 が一番上
+        const shown: readonly (Card | null)[] =
+          layout.display === 'top' ? [cards[0] ?? null] : layout.oldestFirst ? [...cards].reverse() : cards; // index 0 が一番上（最新）
         return (
           <PileView key={zone} zone={zone} cards={shown} total={cards.length} faceDown={faceDown} textRotation={textRotation} onHover={onHover} />
         );

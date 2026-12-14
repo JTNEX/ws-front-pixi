@@ -2,6 +2,7 @@ import { Sprite } from '@pixi/react';
 import type { Card } from '../../core/card';
 import { IMAGES } from './assets';
 import { CARD_SCALE } from './layout';
+import { useTexture } from './useTexture';
 
 interface Props {
   card: Card | null;
@@ -15,9 +16,11 @@ interface Props {
 export function CardSprite({ card, faceDown = false, x, y, rotation = 0, onHover }: Props) {
   const image = !card ? IMAGES.empty : faceDown ? IMAGES.back : card.imageURL;
   const hoverable = card !== null && !faceDown && onHover !== undefined;
+  const texture = useTexture(image, IMAGES.empty);
+  if (!texture) return null;
   return (
     <Sprite
-      image={image}
+      texture={texture}
       scale={CARD_SCALE}
       x={x}
       y={y}
